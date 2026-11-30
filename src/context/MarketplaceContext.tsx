@@ -76,7 +76,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         id: reduxUser._id || "user-101",
         name: reduxUser.name,
         email: reduxUser.email || "",
-        phone: reduxUser.phone || "",
+        phone: (reduxUser.phone && !reduxUser.phone.includes("@") && /\d/.test(reduxUser.phone)) ? reduxUser.phone : "",
         avatar: reduxUser.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80",
         city: reduxUser.city || "Kathmandu",
         about: reduxUser.about || "",

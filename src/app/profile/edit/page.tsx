@@ -43,13 +43,17 @@ export default function EditProfilePage() {
   // Active navigation tab on the left sidebar
   const [activeTab, setActiveTab] = useState<"edit-profile" | "profile-picture">("edit-profile");
 
+  // Helper to extract clean phone number without emails or non-numeric noise
+  const extractCleanPhone = (val?: string) => {
+    if (!val || typeof val !== "string" || val.includes("@") || !/\d/.test(val)) return "";
+    return val.replace(/^\+\d+\s*/, "").replace(/[^\d\s-]/g, "").trim();
+  };
+
   // Form states initialized with user data
   const [name, setName] = useState(user?.name || "");
   const [about, setAbout] = useState(user?.about || "");
   const [phoneCode, setPhoneCode] = useState("+880");
-  const [phoneNumber, setPhoneNumber] = useState(
-    user?.phone?.replace(/^\+\d+\s*/, "") || ""
-  );
+  const [phoneNumber, setPhoneNumber] = useState(extractCleanPhone(user?.phone));
   const [avatar, setAvatar] = useState(
     user?.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80"
   );
@@ -57,12 +61,19 @@ export default function EditProfilePage() {
     user?.isGoogleLinked !== undefined ? user.isGoogleLinked : false
   );
 
+  // Form Validation Errors
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [currentPasswordError, setCurrentPasswordError] = useState<string | null>(null);
+  const [newPasswordError, setNewPasswordError] = useState<string | null>(null);
+  const [confirmPasswordError, setConfirmPasswordError] = useState<string | null>(null);
+
   // Status feedback
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  // Password Management Form States
+  // Password Management Form States (Strictly empty by default)
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -77,33 +88,48 @@ export default function EditProfilePage() {
     e.preventDefault();
     setPasswordError(null);
     setPasswordSuccess(null);
+    setCurrentPasswordError(null);
+    setNewPasswordError(null);
+    setConfirmPasswordError(null);
 
     const hasExistingPass = Boolean(user?.hasPassword);
+    let hasError = false;
 
     if (hasExistingPass && !currentPassword.trim()) {
-      setPasswordError(
+      setCurrentPasswordError(
         language === "bn"
           ? "অনুগ্রহ করে আপনার বর্তমান পাসওয়ার্ড লিখুন।"
           : "Please enter your current password."
       );
-      return;
+      hasError = true;
     }
 
     if (!newPassword || newPassword.trim().length < 6) {
-      setPasswordError(
+      setNewPasswordError(
         language === "bn"
           ? "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"
           : "New password must be at least 6 characters long."
       );
-      return;
+      hasError = true;
     }
 
-    if (newPassword !== confirmPassword) {
-      setPasswordError(
+    if (!confirmPassword.trim()) {
+      setConfirmPasswordError(
+        language === "bn"
+          ? "অনুগ্রহ করে পাসওয়ার্ড নিশ্চিত করুন।"
+          : "Please confirm your new password."
+      );
+      hasError = true;
+    } else if (newPassword.trim() !== confirmPassword.trim()) {
+      setConfirmPasswordError(
         language === "bn"
           ? "নতুন পাসওয়ার্ড এবং নিশ্চিতকরণ পাসওয়ার্ড মেলেনি।"
           : "New password and confirm password do not match."
       );
+      hasError = true;
+    }
+
+    if (hasError) {
       return;
     }
 
@@ -190,22 +216,25 @@ export default function EditProfilePage() {
   // Keep in sync with user if context updates
   useEffect(() => {
     if (user) {
-      setName(user.name);
+      setName(user.name || "");
       setAbout(user.about || "");
-      setAvatar(user.avatar);
-      if (user.phone) {
-        if (user.phone.startsWith("+880")) {
+      setAvatar(user.avatar || "");
+      const clean = extractCleanPhone(user.phone);
+      if (clean) {
+        if (user.phone?.startsWith("+880")) {
           setPhoneCode("+880");
-          setPhoneNumber(user.phone.replace("+880", "").trim());
-        } else if (user.phone.startsWith("+977")) {
+          setPhoneNumber(user.phone.replace("+880", "").replace(/[^\d\s-]/g, "").trim());
+        } else if (user.phone?.startsWith("+977")) {
           setPhoneCode("+977");
-          setPhoneNumber(user.phone.replace("+977", "").trim());
-        } else if (user.phone.startsWith("+91")) {
+          setPhoneNumber(user.phone.replace("+977", "").replace(/[^\d\s-]/g, "").trim());
+        } else if (user.phone?.startsWith("+91")) {
           setPhoneCode("+91");
-          setPhoneNumber(user.phone.replace("+91", "").trim());
+          setPhoneNumber(user.phone.replace("+91", "").replace(/[^\d\s-]/g, "").trim());
         } else {
-          setPhoneNumber(user.phone.trim());
+          setPhoneNumber(clean);
         }
+      } else {
+        setPhoneNumber("");
       }
       if (user.isGoogleLinked !== undefined) {
         setIsGoogleLinked(user.isGoogleLinked);
@@ -215,13 +244,48 @@ export default function EditProfilePage() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
+    setNameError(null);
+    setPhoneError(null);
 
-    const fullPhone = `${phoneCode} ${phoneNumber.trim()}`;
+    const cleanName = name.trim();
+    if (!cleanName || cleanName.length < 2) {
+      setNameError(
+        language === "bn"
+          ? "অনুগ্রহ করে আপনার পুরো নাম লিখুন (কমপক্ষে ২ অক্ষর)।"
+          : "Please enter your full name (at least 2 characters)."
+      );
+      return;
+    }
+
+    const trimmedPhone = phoneNumber.trim();
+    const cleanDigits = trimmedPhone.replace(/\D/g, "");
+
+    // If phone number is provided, validate digits
+    if (trimmedPhone) {
+      if (trimmedPhone.includes("@") || /[a-zA-Z]/.test(trimmedPhone)) {
+        setPhoneError(
+          language === "bn"
+            ? "সঠিক মোবাইল নম্বর লিখুন (শুধুমাত্র সংখ্যা)।"
+            : "Please enter a valid phone number (digits only)."
+        );
+        return;
+      }
+      if (cleanDigits.length < 8 || cleanDigits.length > 15) {
+        setPhoneError(
+          language === "bn"
+            ? "মোবাইল নম্বরটি ৮ থেকে ১৫ সংখ্যার মধ্যে হতে হবে।"
+            : "Phone number must be between 8 and 15 digits."
+        );
+        return;
+      }
+    }
+
+    setIsSaving(true);
+    const fullPhone = cleanDigits ? `${phoneCode} ${cleanDigits}` : "";
 
     setTimeout(() => {
       updateUser({
-        name: name.trim(),
+        name: cleanName,
         about: about.trim(),
         phone: fullPhone,
         avatar,
@@ -236,11 +300,13 @@ export default function EditProfilePage() {
 
   const handleDiscard = () => {
     if (user) {
-      setName(user.name);
+      setName(user.name || "");
       setAbout(user.about || "");
-      setAvatar(user.avatar);
-      setPhoneNumber(user.phone?.replace(/^\+\d+\s*/, "") || "");
+      setAvatar(user.avatar || "");
+      setPhoneNumber(extractCleanPhone(user.phone));
       setIsGoogleLinked(user.isGoogleLinked ?? false);
+      setNameError(null);
+      setPhoneError(null);
     }
   };
 
@@ -343,331 +409,404 @@ export default function EditProfilePage() {
         {/* Right Main Form Card */}
         <main className="flex-1 w-full bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
           {activeTab === "edit-profile" ? (
-            <form onSubmit={handleSave}>
-              {/* Card Title */}
-              <div className="px-6 sm:px-8 py-4 border-b border-slate-200">
-                <h1 className="text-base sm:text-lg font-bold text-slate-900">
-                  {t("editProfileBtn", "প্রোফাইল সম্পাদনা")}
-                </h1>
-              </div>
-
-              {/* Section 1: Basic Information */}
-              <div className="px-6 sm:px-8 py-6 border-b border-slate-200 space-y-4">
-                <h2 className="text-sm font-bold text-slate-900">
-                  {t("basicInfoTitle", "প্রাথমিক তথ্য")}
-                </h2>
-
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* Left Form Inputs */}
-                  <div className="lg:col-span-8 space-y-4">
-                    {/* Name Input */}
-                    <div>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          value={name}
-                          maxLength={30}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder={t("yourFullNamePlaceholder", "আপনার পুরো নাম")}
-                          className="w-full px-3.5 py-2.5 text-sm text-slate-900 rounded-lg border border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923] outline-none transition-all placeholder:text-slate-400"
-                          required
-                        />
-                      </div>
-                      <div className="text-[11px] text-slate-400 text-right mt-1 font-mono">
-                        {name.length} / 30
-                      </div>
-                    </div>
-
-                    {/* About me Textarea */}
-                    <div>
-                      <div className="relative">
-                        <textarea
-                          rows={3}
-                          value={about}
-                          maxLength={200}
-                          onChange={(e) => setAbout(e.target.value)}
-                          placeholder={t("aboutMePlaceholder", "আমার সম্পর্কে (ঐচ্ছিক)")}
-                          className="w-full px-3.5 py-2.5 text-sm text-slate-900 rounded-lg border border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923] outline-none transition-all placeholder:text-slate-400 resize-none"
-                        />
-                      </div>
-                      <div className="text-[11px] text-slate-400 text-right mt-1 font-mono">
-                        {about.length} / 200
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Help Box: "Why is it important?" */}
-                  <div className="lg:col-span-4 border border-slate-200 bg-slate-50/70 rounded-xl p-4 text-xs space-y-2">
-                    <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                      <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
-                      <span>{t("whyIsItImportant", "এটি কেন গুরুত্বপূর্ণ?")}</span>
-                    </div>
-                    <p className="text-slate-600 leading-relaxed text-[11px]">
-                      {t("whyImportantText", "সেরাবন্ধু বিশ্বাসের ওপর প্রতিষ্ঠিত। অন্যান্য ক্রেতা-বিক্রেতাদের সাথে পরিচিত হন। আপনার পছন্দের ব্র্যান্ড ও আগ্রহের কথা শেয়ার করুন।")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Section 2: Contact Information */}
-              <div className="px-6 sm:px-8 py-6 border-b border-slate-200 space-y-4">
-                <h2 className="text-sm font-bold text-slate-900">
-                  {t("contactInfoTitle", "যোগাযোগের তথ্য")}
-                </h2>
-
-                {/* Phone Number Field */}
-                <div className="space-y-1.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                    <div className="flex-1 max-w-md flex items-center rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus-within:border-[#014923] focus-within:ring-1 focus-within:ring-[#014923] transition-all overflow-hidden">
-                      {/* Country Code Select */}
-                      <select
-                        value={phoneCode}
-                        onChange={(e) => setPhoneCode(e.target.value)}
-                        className="bg-slate-50 px-2.5 py-2.5 text-xs font-semibold text-slate-700 border-r border-slate-200 outline-none cursor-pointer"
-                      >
-                        <option value="+880">+880 (BD)</option>
-                      </select>
-
-                      <input
-                        type="tel"
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder={language === "bn" ? "মোবাইল নম্বর" : "Phone Number"}
-                        className="flex-1 px-3 py-2.5 text-sm text-slate-900 outline-none"
-                        required
-                      />
-
-                      <div className="pr-3 text-slate-400">
-                        <ChevronRight className="w-4 h-4" />
-                      </div>
-                    </div>
-
-                    {/* Verification Status */}
-                    <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>{t("phoneVerifiedYay", "আপনার নম্বরটি সফলভাবে ভেরিফাইড!")}</span>
-                    </div>
-                  </div>
+            <div>
+              <form onSubmit={handleSave} autoComplete="off">
+                {/* Card Title */}
+                <div className="px-6 sm:px-8 py-4 border-b border-slate-200">
+                  <h1 className="text-base sm:text-lg font-bold text-slate-900">
+                    {t("editProfileBtn", "প্রোফাইল সম্পাদনা")}
+                  </h1>
                 </div>
 
-                {/* Email Field - Read Only / Locked */}
-                <div className="space-y-1.5 pt-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                    <div
-                      className="flex-1 max-w-md flex items-center rounded-lg border border-slate-200 bg-slate-50/90 text-slate-700 transition-all overflow-hidden cursor-not-allowed select-none"
-                      title="Email address cannot be changed"
-                    >
-                      <input
-                        type="email"
-                        value={user?.email || ""}
-                        readOnly
-                        disabled
-                        aria-readonly="true"
-                        placeholder="your.email@example.com"
-                        className="flex-1 px-3.5 py-2.5 text-sm text-slate-700 bg-transparent outline-none cursor-not-allowed font-medium"
-                      />
-                      <div className="pr-3 flex items-center gap-1.5 text-slate-400">
-                        <Lock className="w-3.5 h-3.5 text-slate-400" />
-                        <ChevronRight className="w-4 h-4 opacity-40" />
+                {/* Section 1: Basic Information */}
+                <div className="px-6 sm:px-8 py-6 border-b border-slate-200 space-y-4">
+                  <h2 className="text-sm font-bold text-slate-900">
+                    {t("basicInfoTitle", "প্রাথমিক তথ্য")}
+                  </h2>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    {/* Left Form Inputs */}
+                    <div className="lg:col-span-8 space-y-4">
+                      {/* Name Input */}
+                      <div>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            name="profile_fullname"
+                            id="profile_fullname"
+                            autoComplete="off"
+                            value={name}
+                            maxLength={30}
+                            onChange={(e) => {
+                              setName(e.target.value);
+                              setNameError(null);
+                            }}
+                            placeholder={t("yourFullNamePlaceholder", "আপনার পুরো নাম")}
+                            className={`w-full px-3.5 py-2.5 text-sm text-slate-900 rounded-lg border ${nameError ? "border-red-500 ring-1 ring-red-500" : "border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923]"} outline-none transition-all placeholder:text-slate-400`}
+                            required
+                          />
+                        </div>
+                        {nameError ? (
+                          <p className="text-xs text-red-600 font-medium flex items-center gap-1 mt-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{nameError}</span>
+                          </p>
+                        ) : (
+                          <div className="text-[11px] text-slate-400 text-right mt-1 font-mono">
+                            {name.length} / 30
+                          </div>
+                        )}
+                      </div>
+
+                      {/* About me Textarea */}
+                      <div>
+                        <div className="relative">
+                          <textarea
+                            rows={3}
+                            name="profile_about_bio"
+                            id="profile_about_bio"
+                            autoComplete="off"
+                            value={about}
+                            maxLength={200}
+                            onChange={(e) => setAbout(e.target.value)}
+                            placeholder={t("aboutMePlaceholder", "আমার সম্পর্কে (ঐচ্ছিক)")}
+                            className="w-full px-3.5 py-2.5 text-sm text-slate-900 rounded-lg border border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923] outline-none transition-all placeholder:text-slate-400 resize-none"
+                          />
+                        </div>
+                        <div className="text-[11px] text-slate-400 text-right mt-1 font-mono">
+                          {about.length} / 200
+                        </div>
                       </div>
                     </div>
 
-                    <div className="space-y-0.5">
-                      <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
-                        {t("emailLockedNotice", "আপনার ইমেইল কারও সাথে শেয়ার করা হয় না এবং কোনো স্প্যাম পাঠানো হয় না।")}
-                      </p>
-                      <p className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
-                        <Lock className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span>{t("emailCannotChange", "ইমেইল ঠিকানা পরিবর্তনযোগ্য নয়")}</span>
+                    {/* Right Help Box: "Why is it important?" */}
+                    <div className="lg:col-span-4 border border-slate-200 bg-slate-50/70 rounded-xl p-4 text-xs space-y-2">
+                      <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                        <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                        <span>{t("whyIsItImportant", "এটি কেন গুরুত্বপূর্ণ?")}</span>
+                      </div>
+                      <p className="text-slate-600 leading-relaxed text-[11px]">
+                        {t("whyImportantText", "সেরাবন্ধু বিশ্বাসের ওপর প্রতিষ্ঠিত। অন্যান্য ক্রেতা-বিক্রেতাদের সাথে পরিচিত হন। আপনার পছন্দের ব্র্যান্ড ও আগ্রহের কথা শেয়ার করুন।")}
                       </p>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Section 3: Additional Information */}
-              <div className="px-6 sm:px-8 py-6 space-y-4">
-                <h2 className="text-sm font-bold text-slate-900">
-                  {t("additionalInfoTitle", "অতিরিক্ত তথ্য")}
-                </h2>
+                {/* Section 2: Contact Information */}
+                <div className="px-6 sm:px-8 py-6 border-b border-slate-200 space-y-4">
+                  <h2 className="text-sm font-bold text-slate-900">
+                    {t("contactInfoTitle", "যোগাযোগের তথ্য")}
+                  </h2>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">Google</h3>
-                      {isGoogleLinked && (
-                        <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-md flex items-center gap-1">
-                          <Check className="w-3 h-3" /> {t("googleLinked", "সংযুক্ত")}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      {t("googleLinkText", "সহজে যোগাযোগের জন্য আপনার গুগল অ্যাকাউন্ট লিঙ্ক করুন।")}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={toggleGoogleLink}
-                    className="w-full sm:w-auto px-8 py-2 text-sm font-bold rounded-lg border-2 border-[#014923] text-[#014923] hover:bg-emerald-50 transition-colors cursor-pointer"
-                  >
-                    {isGoogleLinked ? t("unlinkGoogleBtn", "আনলিঙ্ক") : t("linkGoogleBtn", "গুগল লিঙ্ক করুন")}
-                  </button>
-                </div>
-              </div>
-
-              {/* Section 4: Password Management (Set Password for new/OAuth login or Update Password) */}
-              <div className="px-6 sm:px-8 py-6 border-t border-slate-200 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <KeyRound className="w-4 h-4 text-[#014923]" />
-                      <span>
-                        {user?.hasPassword
-                          ? (language === "bn" ? "পাসওয়ার্ড পরিবর্তন করুন" : "Update Account Password")
-                          : (language === "bn" ? "পাসওয়ার্ড সেট করুন" : "Set Account Password")}
-                      </span>
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {user?.hasPassword
-                        ? (language === "bn"
-                            ? "আপনার বিদ্যমান অ্যাকাউন্টের নিরাপত্তা নিশ্চিত করতে নিয়মিত পাসওয়ার্ড পরিবর্তন করুন।"
-                            : "Keep your account secure by periodically updating your password.")
-                        : (language === "bn"
-                            ? "আপনি গুগল বা ওটিপি দিয়ে লগইন করেছেন। আপনার অ্যাকাউন্টে পাসওয়ার্ড সেট করুন যাতে ইমেইল ও পাসওয়ার্ড দিয়েও লগইন করতে পারেন।"
-                            : "You signed in without a password. Set a password to easily log in with your email and password.")}
-                    </p>
-                  </div>
-                </div>
-
-                {passwordError && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                    <span>{passwordError}</span>
-                  </div>
-                )}
-
-                {passwordSuccess && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                    <span>{passwordSuccess}</span>
-                  </div>
-                )}
-
-                <div className="max-w-md space-y-3.5 pt-1">
-                  {user?.hasPassword && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        {language === "bn" ? "বর্তমান পাসওয়ার্ড *" : "Current Password *"}
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showCurrentPassword ? "text" : "password"}
-                          value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                          placeholder={language === "bn" ? "আপনার বর্তমান পাসওয়ার্ড দিন" : "Enter current password"}
-                          className="w-full px-3.5 py-2.5 pr-10 text-sm text-slate-900 rounded-lg border border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923] outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  {/* Phone Number Field */}
+                  <div className="space-y-1.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <div className={`flex-1 max-w-md flex items-center rounded-lg border ${phoneError ? "border-red-500 ring-1 ring-red-500" : "border-slate-300 hover:border-slate-400 focus-within:border-[#014923] focus-within:ring-1 focus-within:ring-[#014923]"} bg-white transition-all overflow-hidden`}>
+                        {/* Country Code Select */}
+                        <select
+                          value={phoneCode}
+                          onChange={(e) => setPhoneCode(e.target.value)}
+                          className="bg-slate-50 px-2.5 py-2.5 text-xs font-semibold text-slate-700 border-r border-slate-200 outline-none cursor-pointer"
                         >
-                          {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
+                          <option value="+880">+880 (BD)</option>
+                        </select>
+
+                        <input
+                          type="tel"
+                          name="contact_mobile_number"
+                          id="contact_mobile_number"
+                          autoComplete="off"
+                          inputMode="numeric"
+                          value={phoneNumber}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/[^\d\s-]/g, "");
+                            setPhoneNumber(val);
+                            setPhoneError(null);
+                          }}
+                          placeholder={language === "bn" ? "মোবাইল নম্বর লিখুন" : "Enter phone number"}
+                          className="flex-1 px-3 py-2.5 text-sm text-slate-900 outline-none bg-transparent"
+                        />
+
+                        <div className="pr-3 text-slate-400">
+                          <ChevronRight className="w-4 h-4" />
+                        </div>
+                      </div>
+
+                      {/* Verification Status - ONLY if verified and valid phone number */}
+                      {user?.isPhoneVerified && phoneNumber && phoneNumber.length >= 10 && !phoneNumber.includes("@") ? (
+                        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <span>{t("phoneVerifiedYay", "আপনার নম্বরটি সফলভাবে ভেরিফাইড!")}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                    {phoneError && (
+                      <p className="text-xs text-red-600 font-medium flex items-center gap-1 mt-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{phoneError}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Email Field - Read Only / Locked */}
+                  <div className="space-y-1.5 pt-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <div
+                        className="flex-1 max-w-md flex items-center rounded-lg border border-slate-200 bg-slate-50/90 text-slate-700 transition-all overflow-hidden cursor-not-allowed select-none"
+                        title="Email address cannot be changed"
+                      >
+                        <input
+                          type="email"
+                          name="account_verified_email"
+                          id="account_verified_email"
+                          autoComplete="off"
+                          value={user?.email || ""}
+                          readOnly
+                          disabled
+                          aria-readonly="true"
+                          placeholder="your.email@example.com"
+                          className="flex-1 px-3.5 py-2.5 text-sm text-slate-700 bg-transparent outline-none cursor-not-allowed font-medium"
+                        />
+                        <div className="pr-3 flex items-center gap-1.5 text-slate-400">
+                          <Lock className="w-3.5 h-3.5 text-slate-400" />
+                          <ChevronRight className="w-4 h-4 opacity-40" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                          {t("emailLockedNotice", "আপনার ইমেইল কারও সাথে শেয়ার করা হয় না এবং কোনো স্প্যাম পাঠানো হয় না।")}
+                        </p>
+                        <p className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span>{t("emailCannotChange", "ইমেইল ঠিকানা পরিবর্তনযোগ্য নয়")}</span>
+                        </p>
                       </div>
                     </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {user?.hasPassword
-                        ? (language === "bn" ? "নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *" : "New Password (min 6 characters) *")
-                        : (language === "bn" ? "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *" : "Password (min 6 characters) *")}
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showNewPassword ? "text" : "password"}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder={language === "bn" ? "নতুন পাসওয়ার্ড লিখুন" : "Enter new password"}
-                        className="w-full px-3.5 py-2.5 pr-10 text-sm text-slate-900 rounded-lg border border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923] outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                      >
-                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {language === "bn" ? "পাসওয়ার্ড নিশ্চিত করুন *" : "Confirm Password *"}
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showConfirmPassword ? "text" : "password"}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder={language === "bn" ? "পাসওয়ার্ড পুনরায় লিখুন" : "Confirm new password"}
-                        className="w-full px-3.5 py-2.5 pr-10 text-sm text-slate-900 rounded-lg border border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923] outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                      >
-                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                {/* Section 3: Additional Information */}
+                <div className="px-6 sm:px-8 py-6 space-y-4">
+                  <h2 className="text-sm font-bold text-slate-900">
+                    {t("additionalInfoTitle", "অতিরিক্ত তথ্য")}
+                  </h2>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-bold text-slate-900">Google</h3>
+                        {isGoogleLinked && (
+                          <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-md flex items-center gap-1">
+                            <Check className="w-3 h-3" /> {t("googleLinked", "সংযুক্ত")}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        {t("googleLinkText", "সহজে যোগাযোগের জন্য আপনার গুগল অ্যাকাউন্ট লিঙ্ক করুন।")}
+                      </p>
                     </div>
-                  </div>
 
-                  <div className="pt-2">
                     <button
                       type="button"
-                      disabled={passwordLoading}
-                      onClick={handlePasswordSubmit}
-                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
+                      onClick={toggleGoogleLink}
+                      className="w-full sm:w-auto px-8 py-2 text-sm font-bold rounded-lg border-2 border-[#014923] text-[#014923] hover:bg-emerald-50 transition-colors cursor-pointer"
                     >
-                      {passwordLoading ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>{language === "bn" ? "সংরক্ষণ হচ্ছে..." : "Saving..."}</span>
-                        </>
-                      ) : (
-                        <span>
-                          {user?.hasPassword
-                            ? (language === "bn" ? "পাসওয়ার্ড আপডেট করুন" : "Update Password")
-                            : (language === "bn" ? "পাসওয়ার্ড সেট করুন" : "Set Password")}
-                        </span>
-                      )}
+                      {isGoogleLinked ? t("unlinkGoogleBtn", "আনলিঙ্ক") : t("linkGoogleBtn", "গুগল লিঙ্ক করুন")}
                     </button>
                   </div>
                 </div>
-              </div>
 
-              {/* Bottom Actions Bar */}
-              <div className="px-6 sm:px-8 py-4 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={handleDiscard}
-                  className="text-sm font-bold text-[#014923] hover:underline cursor-pointer"
-                >
-                  {t("discardBtn", "বাতিল করুন")}
-                </button>
+                {/* Bottom Actions Bar */}
+                <div className="px-6 sm:px-8 py-4 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={handleDiscard}
+                    className="text-sm font-bold text-[#014923] hover:underline cursor-pointer"
+                  >
+                    {t("discardBtn", "বাতিল করুন")}
+                  </button>
 
-                <Button
-                  type="submit"
-                  disabled={isSaving}
-                  className="bg-[#014923] hover:bg-[#00381b] text-white font-bold px-7 py-2.5 rounded-lg shadow-xs cursor-pointer"
-                >
-                  {isSaving ? t("savingBtn", "সংরক্ষণ হচ্ছে...") : t("saveChangesBtn", "পরিবর্তন সংরক্ষণ করুন")}
-                </Button>
+                  <Button
+                    type="submit"
+                    disabled={isSaving}
+                    className="bg-[#014923] hover:bg-[#00381b] text-white font-bold px-7 py-2.5 rounded-lg shadow-xs cursor-pointer"
+                  >
+                    {isSaving ? t("savingBtn", "সংরক্ষণ হচ্ছে...") : t("saveChangesBtn", "পরিবর্তন সংরক্ষণ করুন")}
+                  </Button>
+                </div>
+              </form>
+
+              {/* Section 4: Password Management Card (Separate Form to prevent Chrome auto-populating saved passwords or mixing phone with password) */}
+              <div className="border-t-4 border-slate-100">
+                <form onSubmit={handlePasswordSubmit} autoComplete="off" className="px-6 sm:px-8 py-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <KeyRound className="w-4 h-4 text-[#014923]" />
+                        <span>
+                          {user?.hasPassword
+                            ? (language === "bn" ? "পাসওয়ার্ড পরিবর্তন করুন" : "Update Account Password")
+                            : (language === "bn" ? "পাসওয়ার্ড সেট করুন" : "Set Account Password")}
+                        </span>
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {user?.hasPassword
+                          ? (language === "bn"
+                              ? "আপনার বিদ্যমান অ্যাকাউন্টের নিরাপত্তা নিশ্চিত করতে নিয়মিত পাসওয়ার্ড পরিবর্তন করুন।"
+                              : "Keep your account secure by periodically updating your password.")
+                          : (language === "bn"
+                              ? "আপনি গুগল বা ওটিপি দিয়ে লগইন করেছেন। আপনার অ্যাকাউন্টে পাসওয়ার্ড সেট করুন যাতে ইমেইল ও পাসওয়ার্ড দিয়েও লগইন করতে পারেন।"
+                              : "You signed in without a password. Set a password to easily log in with your email and password.")}
+                      </p>
+                    </div>
+                  </div>
+
+                  {passwordError && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                      <span>{passwordError}</span>
+                    </div>
+                  )}
+
+                  {passwordSuccess && (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                      <span>{passwordSuccess}</span>
+                    </div>
+                  )}
+
+                  <div className="max-w-md space-y-3.5 pt-1">
+                    {user?.hasPassword && (
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          {language === "bn" ? "বর্তমান পাসওয়ার্ড *" : "Current Password *"}
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showCurrentPassword ? "text" : "password"}
+                            name="profile_current_password_input"
+                            id="profile_current_password_input"
+                            autoComplete="off"
+                            value={currentPassword}
+                            onChange={(e) => {
+                              setCurrentPassword(e.target.value);
+                              setCurrentPasswordError(null);
+                            }}
+                            placeholder={language === "bn" ? "আপনার বর্তমান পাসওয়ার্ড দিন" : "Enter current password"}
+                            className={`w-full px-3.5 py-2.5 pr-10 text-sm text-slate-900 rounded-lg border ${currentPasswordError ? "border-red-500 ring-1 ring-red-500" : "border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923]"} outline-none bg-white`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          >
+                            {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                        {currentPasswordError && (
+                          <p className="text-xs text-red-600 font-medium flex items-center gap-1 mt-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{currentPasswordError}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        {user?.hasPassword
+                          ? (language === "bn" ? "নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *" : "New Password (min 6 characters) *")
+                          : (language === "bn" ? "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *" : "Password (min 6 characters) *")}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showNewPassword ? "text" : "password"}
+                          name="profile_new_password_input"
+                          id="profile_new_password_input"
+                          autoComplete="new-password"
+                          value={newPassword}
+                          onChange={(e) => {
+                            setNewPassword(e.target.value);
+                            setNewPasswordError(null);
+                          }}
+                          placeholder={language === "bn" ? "নতুন পাসওয়ার্ড লিখুন" : "Enter new password"}
+                          className={`w-full px-3.5 py-2.5 pr-10 text-sm text-slate-900 rounded-lg border ${newPasswordError ? "border-red-500 ring-1 ring-red-500" : "border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923]"} outline-none bg-white`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword(!showNewPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        >
+                          {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {newPasswordError && (
+                        <p className="text-xs text-red-600 font-medium flex items-center gap-1 mt-1">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{newPasswordError}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        {language === "bn" ? "পাসওয়ার্ড নিশ্চিত করুন *" : "Confirm Password *"}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showConfirmPassword ? "text" : "password"}
+                          name="profile_confirm_password_input"
+                          id="profile_confirm_password_input"
+                          autoComplete="new-password"
+                          value={confirmPassword}
+                          onChange={(e) => {
+                            setConfirmPassword(e.target.value);
+                            setConfirmPasswordError(null);
+                          }}
+                          placeholder={language === "bn" ? "পাসওয়ার্ড পুনরায় লিখুন" : "Confirm new password"}
+                          className={`w-full px-3.5 py-2.5 pr-10 text-sm text-slate-900 rounded-lg border ${confirmPasswordError ? "border-red-500 ring-1 ring-red-500" : "border-slate-300 focus:border-[#014923] focus:ring-1 focus:ring-[#014923]"} outline-none bg-white`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        >
+                          {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {confirmPasswordError && (
+                        <p className="text-xs text-red-600 font-medium flex items-center gap-1 mt-1">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{confirmPasswordError}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-2">
+                      <button
+                        type="submit"
+                        disabled={passwordLoading}
+                        className="px-5 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
+                      >
+                        {passwordLoading ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>{language === "bn" ? "সংরক্ষণ হচ্ছে..." : "Saving..."}</span>
+                          </>
+                        ) : (
+                          <span>
+                            {user?.hasPassword
+                              ? (language === "bn" ? "পাসওয়ার্ড আপডেট করুন" : "Update Password")
+                              : (language === "bn" ? "পাসওয়ার্ড সেট করুন" : "Set Password")}
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </form>
               </div>
-            </form>
+            </div>
           ) : (
             /* Profile Picture Tab */
             <div className="space-y-6">
