@@ -106,7 +106,7 @@ export default function PostAdScreen() {
       Alert.alert(
         isEn ? "Valid Price" : "সঠিক মূল্য",
         isEn
-          ? "Please enter a valid price (₹)."
+          ? "Please enter a valid price (৳)."
           : "অনুগ্রহ করে বিজ্ঞাপনের সঠিক মূল্য (৳) দিন।"
       );
       return;
@@ -349,9 +349,9 @@ export default function PostAdScreen() {
         {/* Step 5: Price and Condition */}
         <View style={styles.twoColRow}>
           <View style={{ flex: 1, marginRight: 8 }}>
-            <Text style={styles.label}>{isEn ? "5. Price (₹) *" : "৫. মূল্য (৳ BDT) *"}</Text>
+            <Text style={styles.label}>{isEn ? "5. Price (৳) *" : "৫. মূল্য (৳ BDT) *"}</Text>
             <View style={styles.priceInputWrap}>
-              <Text style={styles.currencySymbol}>{currencySymbol || (isEn ? "₹" : "৳")}</Text>
+              <Text style={styles.currencySymbol}>{currencySymbol || "৳"}</Text>
               <TextInput
                 style={styles.priceInput}
                 placeholder={isEn ? "e.g. 25000" : "যেমন: 25000"}

@@ -32,7 +32,7 @@ export function useLanguage() {
   };
 
   const logoSource = currentLanguage === "en" ? ENGLISH_LOGO : BANGLA_LOGO;
-  const currencySymbol = currentLanguage === "en" ? "₹" : "৳";
+  const currencySymbol = "৳";
 
   return {
     language: currentLanguage,

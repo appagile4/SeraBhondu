@@ -41,7 +41,7 @@ export default function ListingDetailScreen() {
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
   const favouriteIds = useAppSelector((state) => state.favourites.favouriteIds);
   const { isEn, currencySymbol, t } = useLanguage();
-  const sym = currencySymbol || (isEn ? "₹" : "৳");
+  const sym = currencySymbol || "৳";
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [startingChat, setStartingChat] = useState(false);

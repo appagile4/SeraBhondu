@@ -166,7 +166,7 @@ export const TRANSLATIONS = {
   },
   currency: {
     bn: "৳",
-    en: "₹",
+    en: "৳",
   },
 
   // Chat Screen
@@ -594,11 +594,11 @@ export const TRANSLATIONS = {
   },
   minPricePlaceholder: {
     bn: "সর্বনিম্ন (৳)",
-    en: "Min (₹)",
+    en: "Min (৳)",
   },
   maxPricePlaceholder: {
     bn: "সর্বোচ্চ (৳)",
-    en: "Max (₹)",
+    en: "Max (৳)",
   },
   verifiedOnly: {
     bn: "শুধুমাত্র ভেরিফাইড বিক্রেতা",
