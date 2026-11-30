@@ -136,13 +136,15 @@ export default function DeleteAccountPage() {
       });
 
       if (response.data?.success) {
-        setSuccessResult({
-          message: response.data.message || (isBn ? "আপনার অ্যাকাউন্ট সম্পূর্ণভাবে মুছে ফেলা হয়েছে।" : "Your account has been permanently deleted."),
-          details: response.data.details,
-        });
-
         // Trigger local logout & storage purge
         logout();
+        alert(
+          isBn
+            ? "আপনার অ্যাকাউন্ট সফলভাবে মুছে ফেলা হয়েছে।"
+            : "Your account has been successfully deleted."
+        );
+        router.replace("/");
+        return;
       } else {
         setErrorMessage(response.data?.message || (isBn ? "অ্যাকাউন্ট মুছে ফেলা ব্যর্থ হয়েছে।" : "Failed to delete account."));
       }

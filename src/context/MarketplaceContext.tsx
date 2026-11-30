@@ -16,6 +16,7 @@ export interface MockUser {
   about?: string;
   isPhoneVerified?: boolean;
   isGoogleLinked?: boolean;
+  hasPassword?: boolean;
 }
 
 interface MarketplaceContextType {

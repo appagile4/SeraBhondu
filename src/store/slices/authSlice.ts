@@ -12,6 +12,7 @@ export interface UserProfile {
   city?: string;
   isVerified: boolean;
   isGoogleLinked?: boolean;
+  hasPassword?: boolean;
   authProvider?: string;
   role?: string;
   createdAt?: string;
@@ -309,6 +310,26 @@ export const updateUserProfile = createAsyncThunk(
     } catch (err: any) {
       return rejectWithValue(
         err.response?.data?.message || "Failed to update profile."
+      );
+    }
+  }
+);
+
+export const updateUserPassword = createAsyncThunk(
+  "auth/updatePassword",
+  async (
+    payload: {
+      currentPassword?: string;
+      newPassword: string;
+    },
+    { rejectWithValue }
+  ) => {
+    try {
+      const response = await api.put("/auth/password", payload);
+      return response.data;
+    } catch (err: any) {
+      return rejectWithValue(
+        err.response?.data?.message || "Failed to update password."
       );
     }
   }
@@ -688,6 +709,19 @@ export const authSlice = createSlice({
       .addCase(updateUserProfile.rejected, (state, action) => {
         state.isLoading = false;
         state.error = (action.payload as string) || "Failed to update profile.";
+      });
+
+    builder
+      .addCase(updateUserPassword.fulfilled, (state, action) => {
+        if (state.user) {
+          state.user.hasPassword = true;
+          if (action.payload?.user) {
+            state.user = { ...state.user, ...action.payload.user, hasPassword: true };
+          }
+          if (typeof window !== "undefined") {
+            localStorage.setItem("serabondhu_user", JSON.stringify(state.user));
+          }
+        }
       });
 
     builder
