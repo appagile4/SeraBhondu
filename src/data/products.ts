@@ -193,7 +193,7 @@ export const MOCK_PRODUCTS: Product[] = [
       "Super Area": "1,800 Sq. Ft.",
       Floor: "1st of 4 Floors",
       Furnishing: "Semi-Furnished",
-      "Monthly Rent": "₹25,000",
+      "Monthly Rent": "৳25,000",
     },
     viewsCount: 410,
     tags: ["commercial", "office", "hall", "lucknow", "rent"],
