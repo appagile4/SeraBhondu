@@ -28,13 +28,13 @@ import { useLanguage } from "../hooks/useLanguage";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CARD_WIDTH = (SCREEN_WIDTH - 44) / 2;
 
-const RECENT_SEARCHES = [
-  "iPhone 14 Pro",
-  "Yamaha R15",
-  "Toyota Corolla",
-  "Dhaka Apartment",
-  "Samsung Galaxy S23",
-  "MacBook Air M2",
+const POPULAR_SEARCH_TAGS = [
+  { id: "1", en: "iPhone 14 Pro", bn: "আইফোন ১৪ প্রো", query: "iPhone 14 Pro" },
+  { id: "2", en: "Yamaha R15", bn: "ইয়ামাহা R15", query: "Yamaha R15" },
+  { id: "3", en: "Toyota Corolla", bn: "টয়োটা করোলা", query: "Toyota Corolla" },
+  { id: "4", en: "Dhaka Apartment", bn: "ঢাকা ফ্ল্যাট / অ্যাপার্টমেন্ট", query: "Dhaka Apartment" },
+  { id: "5", en: "Samsung Galaxy S23", bn: "স্যামসাং গ্যালাক্সি S23", query: "Samsung Galaxy S23" },
+  { id: "6", en: "MacBook Air M2", bn: "ম্যাকবুক এয়ার M2", query: "MacBook Air M2" },
 ];
 
 export default function SearchScreen() {
@@ -140,7 +140,7 @@ export default function SearchScreen() {
             <Ionicons name="search" size={18} color={THEME.colors.primary} />
             <TextInput
               style={styles.searchInput}
-              placeholder={isEn ? "Search anything on Serabondhu..." : "সেরা বন্ধুতে যা কিছু খুঁজুন..."}
+              placeholder={isEn ? "Search products, cars, mobiles..." : "পণ্য, গাড়ি, মোবাইল খুঁজুন..."}
               placeholderTextColor={THEME.colors.textMuted}
               value={query}
               onChangeText={setQuery}
@@ -179,7 +179,7 @@ export default function SearchScreen() {
               activeOpacity={0.7}
             >
               <Text style={[styles.catChipText, activeCategory === "all" && styles.catChipTextActive]}>
-                {isEn ? "All Categories" : "সব ক্যাটাগরি (All)"}
+                {isEn ? "All Categories" : "সব ক্যাটাগরি"}
               </Text>
             </TouchableOpacity>
 
@@ -272,20 +272,20 @@ export default function SearchScreen() {
             showsVerticalScrollIndicator={false}
           >
             <Text style={styles.suggestionTitle}>
-              {isEn
-                ? "Popular & Recent Searches"
-                : "জনপ্রিয় ও সাম্প্রতিক সার্চ (Popular Searches)"}
+              {isEn ? "Popular Searches" : "জনপ্রিয় অনুসন্ধান"}
             </Text>
             <View style={styles.tagWrap}>
-              {RECENT_SEARCHES.map((item, idx) => (
+              {POPULAR_SEARCH_TAGS.map((tag) => (
                 <TouchableOpacity
-                  key={idx}
+                  key={tag.id}
                   style={styles.suggestionTag}
-                  onPress={() => handleSelectRecentSearch(item)}
+                  onPress={() => handleSelectRecentSearch(tag.query)}
                   activeOpacity={0.7}
                 >
                   <Ionicons name="trending-up" size={14} color={THEME.colors.primary} />
-                  <Text style={styles.suggestionTagText}>{item}</Text>
+                  <Text style={styles.suggestionTagText}>
+                    {isEn ? tag.en : tag.bn}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>

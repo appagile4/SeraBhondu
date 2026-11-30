@@ -468,7 +468,9 @@ export default function ViewAllScreen() {
                 <Ionicons name="search-outline" size={54} color={THEME.colors.textMuted} />
                 <Text style={styles.emptyTitle}>{t("noAdsFound")}</Text>
                 <Text style={styles.emptyDesc}>
-                  কোনো বিজ্ঞাপন পাওয়া যায়নি। ফিল্টার বা অনুসন্ধানের শব্দ পরিবর্তন করে চেষ্টা করুন।
+                  {isEn
+                    ? "No advertisements found. Try adjusting your filters or search keywords."
+                    : "কোনো বিজ্ঞাপন পাওয়া যায়নি। ফিল্টার বা অনুসন্ধানের শব্দ পরিবর্তন করে চেষ্টা করুন।"}
                 </Text>
                 <TouchableOpacity style={styles.resetBtn} onPress={clearAllFilters}>
                   <Text style={styles.resetBtnText}>{t("resetFilters")}</Text>

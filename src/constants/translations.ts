@@ -100,6 +100,22 @@ export const TRANSLATIONS = {
     bn: "নোটিফিকেশন ও অ্যালার্ট",
     en: "Notifications & Alerts",
   },
+  notificationsTitle: {
+    bn: "নোটিফিকেশন",
+    en: "Notifications",
+  },
+  markAllRead: {
+    bn: "সব পঠিত",
+    en: "Mark all as read",
+  },
+  noNotifications: {
+    bn: "কোনো নোটিফিকেশন নেই",
+    en: "No notifications yet",
+  },
+  noNotificationsSub: {
+    bn: "বিজ্ঞাপনের আপডেট বা নতুন মেসেজ আসলে আপনি এখানে দেখতে পাবেন।",
+    en: "You will see advertisement updates and new messages here.",
+  },
   menuSafety: {
     bn: "নিরাপত্তা নির্দেশিকা",
     en: "Safety Guidelines",

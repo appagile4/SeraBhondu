@@ -8,7 +8,7 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
@@ -19,10 +19,13 @@ import {
 } from "../store/slices/notificationsSlice";
 import { notificationsApi } from "../services/api";
 import { THEME } from "../constants/theme";
+import { useLanguage } from "../hooks/useLanguage";
 
 export default function NotificationsScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
+  const { isEn, t } = useLanguage();
   const { notifications, unreadCount, isLoading } = useAppSelector(
     (state) => state.notifications
   );
@@ -56,17 +59,104 @@ export default function NotificationsScreen() {
     }
   };
 
+  const formatNotificationTime = (dateStr: string) => {
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString(isEn ? "en-US" : "bn-BD", {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const getLocalizedNotification = (rawTitle: string, rawMessage: string) => {
+    if (!rawTitle) return { title: "", message: rawMessage || "" };
+
+    if (!isEn) {
+      // Bangla localization for system notifications
+      if (rawTitle.includes("Advertisement Approved")) {
+        return {
+          title: "বিজ্ঞাপন অনুমোদিত হয়েছে! 🎉",
+          message: rawMessage.replace(
+            /Congratulations! Your advertisement "(.*?)" has been approved and is now live on Serabondhu\./i,
+            'অভিনন্দন! আপনার বিজ্ঞাপন "$1" অনুমোদিত হয়েছে এবং এখন সেরা বন্ধুতে লাইভ।'
+          ),
+        };
+      }
+      if (rawTitle.includes("Advertisement Review Update")) {
+        return {
+          title: "বিজ্ঞাপন পর্যালোচনার আপডেট",
+          message: rawMessage.replace(
+            /Your advertisement "(.*?)" was not approved\. Reason: (.*?)\. You may edit and resubmit your advertisement\./i,
+            'আপনার বিজ্ঞাপন "$1" অনুমোদিত হয়নি। কারণ: $2। আপনি সংশোধন করে পুনরায় জমা দিতে পারেন।'
+          ),
+        };
+      }
+      if (rawTitle.includes("Deal Closed") || rawTitle.includes("Item Sold")) {
+        return {
+          title: "পণ্য বিক্রয় সম্পন্ন হয়েছে 🎉",
+          message: rawMessage.replace(
+            /Your advertisement "(.*?)" has been recorded as SOLD(.*)/i,
+            'আপনার বিজ্ঞাপন "$1" বিক্রি সম্পন্ন হয়েছে$2'
+          ),
+        };
+      }
+      if (rawTitle.includes("New Message") || rawTitle.includes("Message Received")) {
+        return {
+          title: "নতুন বার্তা এসেছে 💬",
+          message: rawMessage,
+        };
+      }
+    } else {
+      // English localization for system notifications
+      if (rawTitle.includes("বিজ্ঞাপন অনুমোদিত")) {
+        return {
+          title: "Advertisement Approved! 🎉",
+          message: "Congratulations! Your advertisement has been approved and is now live on Serabondhu.",
+        };
+      }
+      if (rawTitle.includes("পর্যালোচনার আপডেট")) {
+        return {
+          title: "Advertisement Review Update",
+          message: rawMessage,
+        };
+      }
+      if (rawTitle.includes("বিক্রয় সম্পন্ন") || rawTitle.includes("বিক্রি সম্পন্ন")) {
+        return {
+          title: "Deal Closed / Item Sold 🎉",
+          message: rawMessage,
+        };
+      }
+    }
+
+    return { title: rawTitle, message: rawMessage };
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => router.back()}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
           <Ionicons name="arrow-back" size={22} color={THEME.colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>নোটিফিকেশন (Notifications)</Text>
+
+        <Text style={styles.headerTitle}>
+          {isEn ? "Notifications" : "নোটিফিকেশন"}
+        </Text>
+
         {unreadCount > 0 ? (
-          <TouchableOpacity onPress={handleMarkAllRead}>
-            <Text style={styles.readAllText}>সব পঠিত</Text>
+          <TouchableOpacity onPress={handleMarkAllRead} activeOpacity={0.7}>
+            <Text style={styles.readAllText}>
+              {isEn ? "Mark all read" : "সব পঠিত"}
+            </Text>
           </TouchableOpacity>
         ) : (
           <View style={{ width: 44 }} />
@@ -77,68 +167,73 @@ export default function NotificationsScreen() {
         <FlatList
           data={notifications}
           keyExtractor={(item) => item._id}
-          contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading}
-            onRefresh={onRefresh}
-            colors={[THEME.colors.primary]}
-            tintColor={THEME.colors.primary}
-          />
-        }
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={[styles.notificationCard, !item.isRead && styles.unreadCard]}
-            onPress={() => handleNotificationPress(item)}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.iconWrap, !item.isRead && styles.unreadIconWrap]}>
-              <Ionicons
-                name={
-                  item.type === "message"
-                    ? "chatbubbles"
-                    : item.type === "ad_approved"
-                    ? "checkmark-circle"
-                    : "notifications"
-                }
-                size={20}
-                color={!item.isRead ? THEME.colors.primary : THEME.colors.textSecondary}
-              />
-            </View>
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom, 24) },
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={onRefresh}
+              colors={[THEME.colors.primary]}
+              tintColor={THEME.colors.primary}
+            />
+          }
+          renderItem={({ item }) => {
+            const localized = getLocalizedNotification(item.title, item.message);
+            return (
+              <TouchableOpacity
+                style={[styles.notificationCard, !item.isRead && styles.unreadCard]}
+                onPress={() => handleNotificationPress(item)}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.iconWrap, !item.isRead && styles.unreadIconWrap]}>
+                  <Ionicons
+                    name={
+                      item.type === "message"
+                        ? "chatbubbles"
+                        : item.type === "ad_approved"
+                        ? "checkmark-circle"
+                        : "notifications"
+                    }
+                    size={20}
+                    color={!item.isRead ? THEME.colors.primary : THEME.colors.textSecondary}
+                  />
+                </View>
 
-            <View style={styles.contentWrap}>
-              <View style={styles.topRow}>
-                <Text style={[styles.title, !item.isRead && styles.unreadTitle]}>
-                  {item.title}
+                <View style={styles.contentWrap}>
+                  <View style={styles.topRow}>
+                    <Text style={[styles.title, !item.isRead && styles.unreadTitle]}>
+                      {localized.title}
+                    </Text>
+                    {!item.isRead && <View style={styles.unreadDot} />}
+                  </View>
+                  <Text style={styles.message}>{localized.message}</Text>
+                  <Text style={styles.time}>{formatNotificationTime(item.createdAt)}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
+          ListEmptyComponent={
+            !isLoading ? (
+              <View style={styles.emptyContainer}>
+                <View style={styles.emptyIconCircle}>
+                  <Ionicons name="notifications-off-outline" size={44} color={THEME.colors.textMuted} />
+                </View>
+                <Text style={styles.emptyTitle}>
+                  {isEn ? "No notifications yet" : "কোনো নোটিফিকেশন নেই"}
                 </Text>
-                {!item.isRead && <View style={styles.unreadDot} />}
+                <Text style={styles.emptySubtitle}>
+                  {isEn
+                    ? "You will see advertisement updates and messages here."
+                    : "বিজ্ঞাপনের আপডেট বা নতুন মেসেজ আসলে আপনি এখানে দেখতে পাবেন।"}
+                </Text>
               </View>
-              <Text style={styles.message}>{item.message}</Text>
-              <Text style={styles.time}>
-                {new Date(item.createdAt).toLocaleDateString("bn-BD", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        )}
-        ListEmptyComponent={
-          !isLoading ? (
-            <View style={styles.emptyContainer}>
-              <View style={styles.emptyIconCircle}>
-                <Ionicons name="notifications-off-outline" size={44} color={THEME.colors.textMuted} />
-              </View>
-              <Text style={styles.emptyTitle}>কোনো নোটিফিকেশন নেই</Text>
-              <Text style={styles.emptySubtitle}>
-                বিজ্ঞাপনের আপডেট বা নতুন মেসেজ আসলে আপনি এখানে দেখতে পাবেন।
-              </Text>
-            </View>
-          ) : (
-            <ActivityIndicator style={{ marginTop: 40 }} color={THEME.colors.primary} />
-          )
-        }
-      />
+            ) : (
+              <ActivityIndicator style={{ marginTop: 40 }} color={THEME.colors.primary} />
+            )
+          }
+        />
       </View>
     </SafeAreaView>
   );
