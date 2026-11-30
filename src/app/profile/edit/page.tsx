@@ -46,7 +46,11 @@ export default function EditProfilePage() {
   // Helper to extract clean phone number without emails or non-numeric noise
   const extractCleanPhone = (val?: string) => {
     if (!val || typeof val !== "string" || val.includes("@") || !/\d/.test(val)) return "";
-    return val.replace(/^\+\d+\s*/, "").replace(/[^\d\s-]/g, "").trim();
+    const digitsOnly = val.replace(/\D/g, "");
+    if (digitsOnly.startsWith("880") && digitsOnly.length > 10) {
+      return digitsOnly.slice(3);
+    }
+    return digitsOnly;
   };
 
   // Form states initialized with user data
@@ -60,6 +64,10 @@ export default function EditProfilePage() {
   const [isGoogleLinked, setIsGoogleLinked] = useState(
     user?.isGoogleLinked !== undefined ? user.isGoogleLinked : false
   );
+
+  // ReadOnly state to defeat aggressive browser autofill
+  const [phoneReadOnly, setPhoneReadOnly] = useState(true);
+  const [passReadOnly, setPassReadOnly] = useState(true);
 
   // Form Validation Errors
   const [nameError, setNameError] = useState<string | null>(null);
@@ -220,21 +228,13 @@ export default function EditProfilePage() {
       setAbout(user.about || "");
       setAvatar(user.avatar || "");
       const clean = extractCleanPhone(user.phone);
-      if (clean) {
-        if (user.phone?.startsWith("+880")) {
-          setPhoneCode("+880");
-          setPhoneNumber(user.phone.replace("+880", "").replace(/[^\d\s-]/g, "").trim());
-        } else if (user.phone?.startsWith("+977")) {
-          setPhoneCode("+977");
-          setPhoneNumber(user.phone.replace("+977", "").replace(/[^\d\s-]/g, "").trim());
-        } else if (user.phone?.startsWith("+91")) {
-          setPhoneCode("+91");
-          setPhoneNumber(user.phone.replace("+91", "").replace(/[^\d\s-]/g, "").trim());
-        } else {
-          setPhoneNumber(clean);
-        }
+      setPhoneNumber(clean);
+      if (user.phone?.startsWith("+977")) {
+        setPhoneCode("+977");
+      } else if (user.phone?.startsWith("+91")) {
+        setPhoneCode("+91");
       } else {
-        setPhoneNumber("");
+        setPhoneCode("+880");
       }
       if (user.isGoogleLinked !== undefined) {
         setIsGoogleLinked(user.isGoogleLinked);
@@ -411,6 +411,12 @@ export default function EditProfilePage() {
           {activeTab === "edit-profile" ? (
             <div>
               <form onSubmit={handleSave} autoComplete="off">
+                {/* Hidden decoy fields to intercept browser credential autofill */}
+                <div style={{ position: "absolute", top: -9999, left: -9999, opacity: 0, height: 0, width: 0, pointerEvents: "none" }} aria-hidden="true">
+                  <input type="text" name="chrome_decoy_username" tabIndex={-1} autoComplete="username" />
+                  <input type="password" name="chrome_decoy_password" tabIndex={-1} autoComplete="current-password" />
+                </div>
+
                 {/* Card Title */}
                 <div className="px-6 sm:px-8 py-4 border-b border-slate-200">
                   <h1 className="text-base sm:text-lg font-bold text-slate-900">
@@ -513,17 +519,22 @@ export default function EditProfilePage() {
 
                         <input
                           type="tel"
-                          name="contact_mobile_number"
-                          id="contact_mobile_number"
+                          name="contact_mobile_phone_no_autofill"
+                          id="contact_mobile_phone_no_autofill"
                           autoComplete="off"
+                          data-lpignore="true"
+                          data-form-type="other"
+                          readOnly={phoneReadOnly}
+                          onFocus={() => setPhoneReadOnly(false)}
                           inputMode="numeric"
                           value={phoneNumber}
+                          maxLength={11}
                           onChange={(e) => {
-                            const val = e.target.value.replace(/[^\d\s-]/g, "");
+                            const val = e.target.value.replace(/\D/g, "").slice(0, 11);
                             setPhoneNumber(val);
                             setPhoneError(null);
                           }}
-                          placeholder={language === "bn" ? "মোবাইল নম্বর লিখুন" : "Enter phone number"}
+                          placeholder={language === "bn" ? "মোবাইল নম্বর লিখুন (যেমন 017XXXXXXXX)" : "Enter phone number (e.g. 017XXXXXXXX)"}
                           className="flex-1 px-3 py-2.5 text-sm text-slate-900 outline-none bg-transparent"
                         />
 
@@ -533,7 +544,7 @@ export default function EditProfilePage() {
                       </div>
 
                       {/* Verification Status - ONLY if verified and valid phone number */}
-                      {user?.isPhoneVerified && phoneNumber && phoneNumber.length >= 10 && !phoneNumber.includes("@") ? (
+                      {user?.isPhoneVerified && phoneNumber && phoneNumber.length >= 10 && /^\d+$/.test(phoneNumber) ? (
                         <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                           <span>{t("phoneVerifiedYay", "আপনার নম্বরটি সফলভাবে ভেরিফাইড!")}</span>
@@ -640,6 +651,12 @@ export default function EditProfilePage() {
               {/* Section 4: Password Management Card (Separate Form to prevent Chrome auto-populating saved passwords or mixing phone with password) */}
               <div className="border-t-4 border-slate-100">
                 <form onSubmit={handlePasswordSubmit} autoComplete="off" className="px-6 sm:px-8 py-6 space-y-4">
+                  {/* Hidden decoy fields to capture browser password manager autofill */}
+                  <div style={{ position: "absolute", top: -9999, left: -9999, opacity: 0, height: 0, width: 0, pointerEvents: "none" }} aria-hidden="true">
+                    <input type="text" name="chrome_decoy_pass_username" tabIndex={-1} autoComplete="username" />
+                    <input type="password" name="chrome_decoy_pass_password" tabIndex={-1} autoComplete="current-password" />
+                  </div>
+
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -688,6 +705,10 @@ export default function EditProfilePage() {
                             name="profile_current_password_input"
                             id="profile_current_password_input"
                             autoComplete="off"
+                            data-lpignore="true"
+                            data-form-type="other"
+                            readOnly={passReadOnly}
+                            onFocus={() => setPassReadOnly(false)}
                             value={currentPassword}
                             onChange={(e) => {
                               setCurrentPassword(e.target.value);
@@ -725,6 +746,10 @@ export default function EditProfilePage() {
                           name="profile_new_password_input"
                           id="profile_new_password_input"
                           autoComplete="new-password"
+                          data-lpignore="true"
+                          data-form-type="other"
+                          readOnly={passReadOnly}
+                          onFocus={() => setPassReadOnly(false)}
                           value={newPassword}
                           onChange={(e) => {
                             setNewPassword(e.target.value);
@@ -759,6 +784,10 @@ export default function EditProfilePage() {
                           name="profile_confirm_password_input"
                           id="profile_confirm_password_input"
                           autoComplete="new-password"
+                          data-lpignore="true"
+                          data-form-type="other"
+                          readOnly={passReadOnly}
+                          onFocus={() => setPassReadOnly(false)}
                           value={confirmPassword}
                           onChange={(e) => {
                             setConfirmPassword(e.target.value);
