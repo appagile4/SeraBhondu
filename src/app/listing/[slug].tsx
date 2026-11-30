@@ -12,7 +12,7 @@ import {
   Alert,
   StatusBar,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -34,6 +34,7 @@ export default function ListingDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
 
   const { currentAd, relatedAds, isLoading } = useAppSelector(
     (state) => state.listings
@@ -166,7 +167,10 @@ export default function ListingDetailScreen() {
       <View style={styles.body}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: 72 + Math.max(insets.bottom, 12) },
+          ]}
         >
         {/* Photo Gallery Carousel */}
         <View style={styles.galleryContainer}>
@@ -320,7 +324,7 @@ export default function ListingDetailScreen() {
       </View>
 
       {/* Sticky Bottom Action Buttons */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <TouchableOpacity
           style={styles.callButton}
           onPress={handleCall}

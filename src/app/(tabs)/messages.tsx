@@ -8,7 +8,7 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
@@ -21,6 +21,7 @@ import { useLanguage } from "../../hooks/useLanguage";
 export default function MessagesScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
   const { conversations, isLoadingConversations } = useAppSelector((state) => state.chat);
   const { t, isEn } = useLanguage();
@@ -83,7 +84,10 @@ export default function MessagesScreen() {
           data={conversations}
           keyExtractor={(item) => item._id}
           style={{ flex: 1, backgroundColor: THEME.colors.background }}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 20 },
+          ]}
         refreshControl={
           <RefreshControl
             refreshing={isLoadingConversations}

@@ -12,7 +12,7 @@ import {
   StatusBar,
   Platform,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { useAppDispatch } from "../../store/hooks";
@@ -47,6 +47,7 @@ const GROUPS: GroupDef[] = [
 export default function CategoriesScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { t, isBn } = useLanguage();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -206,7 +207,10 @@ export default function CategoriesScreen() {
 
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 30 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Banner: Explore All Ads with Deep Filters */}
@@ -365,7 +369,7 @@ export default function CategoriesScreen() {
               activeOpacity={1}
               onPress={() => setSelectedCatModal(null)}
             />
-            <View style={styles.modalSheet}>
+            <View style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
               {/* Sheet Drag Handle */}
               <View style={styles.modalHandle} />
 

@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Dimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
@@ -33,6 +33,7 @@ const CARD_WIDTH = (SCREEN_WIDTH - 44) / 2;
 export default function HomeScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { t } = useLanguage();
 
   const {
@@ -182,7 +183,10 @@ export default function HomeScreen() {
           keyExtractor={(item) => item._id}
           numColumns={2}
           columnWrapperStyle={styles.rowWrapper}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 24 },
+          ]}
           ListHeaderComponent={renderListHeader}
           showsVerticalScrollIndicator={false}
           refreshControl={

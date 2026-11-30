@@ -18,6 +18,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { THEME } from "../../constants/theme";
 import { useLanguage } from "../../hooks/useLanguage";
 import { authApi } from "../../services/api";
@@ -47,6 +48,7 @@ type AuthMode =
 export const AuthModal: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const visible = useAppSelector((state) => state.auth.authModalVisible);
   const authError = useAppSelector((state) => state.auth.error);
   const { t, isBn, logoSource } = useLanguage();
@@ -427,7 +429,7 @@ export const AuthModal: React.FC = () => {
             <TouchableWithoutFeedback>
               <KeyboardAvoidingView
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
-                style={styles.sheetContainer}
+                style={[styles.sheetContainer, { paddingBottom: Math.max(insets.bottom, 12) }]}
               >
                 <View style={styles.handleBar} />
 
@@ -472,7 +474,10 @@ export const AuthModal: React.FC = () => {
                 </View>
 
                 <ScrollView
-                  contentContainerStyle={styles.content}
+                  contentContainerStyle={[
+                    styles.content,
+                    { paddingBottom: Math.max(insets.bottom, 24) + 16 },
+                  ]}
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
                 >

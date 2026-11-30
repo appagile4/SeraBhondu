@@ -10,8 +10,9 @@ import {
   Alert,
   Platform,
   Image,
+  KeyboardAvoidingView,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -27,6 +28,7 @@ import { useLanguage } from "../../hooks/useLanguage";
 export default function PostAdScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
   const { t, isEn, currencySymbol } = useLanguage();
 
@@ -246,11 +248,18 @@ export default function PostAdScreen() {
       </View>
 
       <View style={styles.container}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.formContent}
-          keyboardShouldPersistTaps="handled"
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{ flex: 1 }}
         >
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.formContent,
+              { paddingBottom: Math.max(insets.bottom, 20) + 40 },
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
         {/* Step 1: Category Picker */}
         <Text style={styles.label}>১. ক্যাটাগরি নির্বাচন করুন *</Text>
         <ScrollView
@@ -492,7 +501,8 @@ export default function PostAdScreen() {
             </View>
           )}
         </TouchableOpacity>
-      </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </View>
     </SafeAreaView>
   );

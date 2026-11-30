@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   Alert,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
@@ -67,6 +67,7 @@ function LanguageSwitcherCard({
 export default function AccountScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
   const myAds = useAppSelector((state) => state.myAds.ads);
   const favourites = useAppSelector((state) => state.favourites.favouriteIds);
@@ -224,7 +225,10 @@ export default function AccountScreen() {
       <View style={styles.container}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 20) + 40 },
+          ]}
         >
         {/* User Card */}
         <View style={styles.profileCard}>

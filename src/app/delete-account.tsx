@@ -12,7 +12,7 @@ import {
   Platform,
   StatusBar,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
@@ -33,6 +33,7 @@ const REASONS = [
 export default function DeleteAccountScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
   const { t, isBn } = useLanguage();
 
@@ -199,7 +200,10 @@ export default function DeleteAccountScreen() {
       >
         <ScrollView
           style={styles.container}
-          contentContainerStyle={styles.contentContainer}
+          contentContainerStyle={[
+            styles.contentContainer,
+            { paddingBottom: Math.max(insets.bottom, 20) + 30 },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           {/* Warning Banner */}

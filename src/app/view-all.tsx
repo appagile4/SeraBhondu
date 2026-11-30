@@ -13,7 +13,7 @@ import {
   RefreshControl,
   StatusBar,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ProductCard } from "../components/common/ProductCard";
@@ -39,6 +39,7 @@ const CONDITIONS = ["All", "Brand New", "Like New", "Used"];
 
 export default function ViewAllScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     category?: string;
     city?: string;
@@ -216,7 +217,7 @@ export default function ViewAllScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <StatusBar barStyle="dark-content" />
 
       {/* Top Header */}
@@ -693,7 +694,7 @@ export default function ViewAllScreen() {
             </ScrollView>
 
             {/* Modal Bottom Apply Button */}
-            <View style={styles.modalFooter}>
+            <View style={[styles.modalFooter, { paddingBottom: Math.max(insets.bottom, 16) }]}>
               <TouchableOpacity style={styles.applyBtn} onPress={applyFilters}>
                 <Text style={styles.applyBtnText}>{t("applyFilters")}</Text>
               </TouchableOpacity>

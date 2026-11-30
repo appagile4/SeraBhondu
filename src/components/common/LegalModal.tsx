@@ -6,8 +6,8 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { THEME } from "../../constants/theme";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -214,7 +214,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{getTitle()}</Text>
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
