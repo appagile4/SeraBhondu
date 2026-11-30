@@ -13,6 +13,7 @@ import {
   logout,
   getMe,
   updateProfile,
+  updatePassword,
   uploadAvatar,
   requestDeleteAccountOtp,
   confirmDeleteAccount,
@@ -58,6 +59,7 @@ router.post("/logout", logout);
 // Protected routes
 router.get("/me", protect, getMe);
 router.put("/profile", protect, updateProfile);
+router.put("/password", protect, updatePassword);
 router.post("/avatar", protect, uploadSingleImage, uploadAvatar);
 
 export default router;

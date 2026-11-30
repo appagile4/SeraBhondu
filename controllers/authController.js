@@ -31,8 +31,10 @@ const sendTokenResponse = (user, statusCode, res, message = "Success") => {
     sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
   };
 
-  const userObj = user.toObject ? user.toObject() : user;
+  const userObj = user.toObject ? user.toObject() : { ...user };
+  const hasPassword = Boolean(user.password && user.password.length > 0);
   delete userObj.password;
+  userObj.hasPassword = hasPassword;
 
   res.status(statusCode).cookie("token", token, cookieOptions).json({
     success: true,
@@ -1009,10 +1011,21 @@ export const logout = async (req, res) => {
  */
 export const getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password");
+    const user = await User.findById(req.user.id).select("+password");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+    const hasPassword = Boolean(user.password && user.password.length > 0);
+    const userObj = user.toObject ? user.toObject() : { ...user };
+    delete userObj.password;
+    userObj.hasPassword = hasPassword;
+
     res.status(200).json({
       success: true,
-      user,
+      user: userObj,
     });
   } catch (error) {
     res.status(500).json({
@@ -1028,9 +1041,9 @@ export const getMe = async (req, res) => {
  */
 export const updateProfile = async (req, res) => {
   try {
-    const { name, about, phone, city, avatar, isGoogleLinked } = req.body;
+    const { name, about, phone, city, avatar, isGoogleLinked, currentPassword, newPassword } = req.body;
 
-    const user = await User.findById(req.user.id || req.user._id);
+    const user = await User.findById(req.user.id || req.user._id).select("+password");
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -1055,7 +1068,39 @@ export const updateProfile = async (req, res) => {
     if (avatar) user.avatar = avatar;
     if (isGoogleLinked !== undefined) user.isGoogleLinked = isGoogleLinked;
 
+    // Handle Setting or Updating Password if provided
+    if (newPassword && newPassword.trim()) {
+      const trimmedNewPass = newPassword.trim();
+      if (trimmedNewPass.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: "New password must be at least 6 characters.",
+        });
+      }
+
+      const hasExistingPassword = Boolean(user.password && user.password.length > 0);
+      if (hasExistingPassword) {
+        if (!currentPassword) {
+          return res.status(400).json({
+            success: false,
+            message: "Current password is required to update your password.",
+          });
+        }
+        const isMatch = await user.matchPassword(currentPassword);
+        if (!isMatch) {
+          return res.status(400).json({
+            success: false,
+            message: "Current password is incorrect.",
+          });
+        }
+      }
+
+      user.password = trimmedNewPass;
+    }
+
     await user.save();
+
+    const hasPassword = Boolean(user.password && user.password.length > 0);
 
     res.status(200).json({
       success: true,
@@ -1070,6 +1115,7 @@ export const updateProfile = async (req, res) => {
         about: user.about,
         isVerified: user.isVerified,
         isGoogleLinked: user.isGoogleLinked,
+        hasPassword,
         role: user.role,
         authProvider: user.authProvider,
         createdAt: user.createdAt,
@@ -1086,6 +1132,78 @@ export const updateProfile = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message || "Failed to update profile.",
+    });
+  }
+};
+
+/**
+ * @desc    Set or update user account password
+ * @route   PUT /api/auth/password
+ * @access  Private
+ */
+export const updatePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!newPassword || newPassword.trim().length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 6 characters long.",
+      });
+    }
+
+    const user = await User.findById(req.user.id || req.user._id).select("+password");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    const hasPassword = Boolean(user.password && user.password.length > 0);
+    if (hasPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Current password is required to change your password.",
+        });
+      }
+      const isMatch = await user.matchPassword(currentPassword);
+      if (!isMatch) {
+        return res.status(400).json({
+          success: false,
+          message: "Current password is incorrect.",
+        });
+      }
+    }
+
+    user.password = newPassword.trim();
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: hasPassword ? "Password changed successfully!" : "Password set successfully!",
+      hasPassword: true,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        avatar: user.avatar,
+        city: user.city,
+        about: user.about,
+        isVerified: user.isVerified,
+        isGoogleLinked: user.isGoogleLinked,
+        hasPassword: true,
+        role: user.role,
+        authProvider: user.authProvider,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error) {
+    console.error("Update Password Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to update password.",
     });
   }
 };
@@ -1260,10 +1378,12 @@ export const requestDeleteAccountOtp = async (req, res) => {
     // Generate 6-digit cryptographic OTP code
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+    const hashedOtp = Otp.hashOtp ? Otp.hashOtp(otp) : otp;
 
     await Otp.create({
       identifier: cleanEmail,
-      otp,
+      email: cleanEmail,
+      otp: hashedOtp,
       type: "account_deletion",
       expiresAt,
     });
@@ -1326,11 +1446,9 @@ export const confirmDeleteAccount = async (req, res) => {
     // Validate OTP
     const otpDoc = await Otp.findOne({
       identifier: cleanEmail,
-      otp: cleanOtp,
       type: "account_deletion",
       expiresAt: { $gt: new Date() },
-      isVerified: false,
-    });
+    }).sort({ createdAt: -1 });
 
     if (!otpDoc) {
       return res.status(400).json({
@@ -1338,6 +1456,25 @@ export const confirmDeleteAccount = async (req, res) => {
         message: "Invalid or expired verification code. Please request a new one.",
       });
     }
+
+    const isValid = typeof otpDoc.verifyCandidate === "function"
+      ? otpDoc.verifyCandidate(cleanOtp)
+      : (otpDoc.otp === cleanOtp || (Otp.hashOtp && otpDoc.otp === Otp.hashOtp(cleanOtp)));
+
+    if (!isValid) {
+      otpDoc.attempts = (otpDoc.attempts || 0) + 1;
+      await otpDoc.save();
+      return res.status(400).json({
+        success: false,
+        message: "Invalid verification code. Please check and try again.",
+      });
+    }
+
+    // OTP verified successfully - clear deletion OTPs
+    await Otp.deleteMany({
+      identifier: cleanEmail,
+      type: "account_deletion",
+    });
 
     // Execute cascade delete
     const details = await executeAccountCascadeDelete(user, reason, reasonDetails, req);
