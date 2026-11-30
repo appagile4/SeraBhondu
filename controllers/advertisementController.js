@@ -318,29 +318,58 @@ export const searchAdvertisements = async (req, res) => {
   try {
     const { q, city, category, page = 1, limit = 16 } = req.query;
 
-    const filter = { status: "approved" };
+    const baseFilter = { status: "approved" };
 
     if (q && q.trim()) {
-      filter.$or = [
-        { title: { $regex: q.trim(), $options: "i" } },
-        { description: { $regex: q.trim(), $options: "i" } },
-        { category: { $regex: q.trim(), $options: "i" } },
+      const trimmedQ = q.trim();
+      const escapedQ = trimmedQ.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const words = trimmedQ.split(/\s+/).filter(Boolean);
+      
+      // Token regex matching all tokens in any order (e.g. Yamaha.*R15 or R15.*Yamaha)
+      const tokenRegexStr = words.map(w => `(?=.*${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`).join("");
+      const tokenRegex = new RegExp(tokenRegexStr, "i");
+      const directRegex = new RegExp(escapedQ, "i");
+
+      baseFilter.$or = [
+        { title: { $regex: tokenRegex } },
+        { description: { $regex: tokenRegex } },
+        { category: { $regex: directRegex } },
+        { subCategory: { $regex: directRegex } },
       ];
     }
 
-    if (city && city !== "All Bangladesh" && city !== "All Nepal") {
-      filter["location.city"] = new RegExp(`^${city}$`, "i");
-    }
+    const filter = { ...baseFilter };
 
     if (category && category !== "all") {
       filter.category = category.toLowerCase().trim();
+    }
+
+    let hasCityFilter = false;
+    if (city && city !== "All Bangladesh" && city !== "All Nepal") {
+      filter["location.city"] = new RegExp(`^${city}$`, "i");
+      hasCityFilter = true;
     }
 
     const pageNum = Math.max(1, parseInt(page));
     const limitNum = Math.max(1, parseInt(limit));
     const skip = (pageNum - 1) * limitNum;
 
-    const total = await Advertisement.countDocuments(filter);
+    let total = await Advertisement.countDocuments(filter);
+
+    // Fallback 1: If city filter was applied and yielded 0 results, fallback to nationwide (remove city)
+    if (total === 0 && hasCityFilter) {
+      delete filter["location.city"];
+      total = await Advertisement.countDocuments(filter);
+    }
+
+    // Fallback 2: If keyword query was present and category filter was applied, and still yielded 0 results,
+    // fallback to searching across all categories so a keyword search (e.g. "Yamaha R15") isn't lost
+    // because user had an unrelated category chip selected (e.g. "Services").
+    if (total === 0 && q && q.trim() && filter.category) {
+      delete filter.category;
+      total = await Advertisement.countDocuments(filter);
+    }
+
     const advertisements = await Advertisement.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -355,6 +384,7 @@ export const searchAdvertisements = async (req, res) => {
       advertisements,
     });
   } catch (error) {
+    console.error("Search Advertisements Error:", error);
     res.status(500).json({
       success: false,
       message: "Search failed.",
