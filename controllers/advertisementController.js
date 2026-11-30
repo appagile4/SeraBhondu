@@ -314,6 +314,57 @@ export const getAdvertisementBySlug = async (req, res) => {
  * @route   GET /api/advertisements/search
  * @access  Public
  */
+// Bangla <-> English search term translation dictionary for smart marketplace search
+const BANGLA_SEARCH_SYNONYMS = {
+  "গাড়ি": ["car", "cars"],
+  "গাড়ি": ["car", "cars"],
+  "বাইক": ["bike", "bikes", "motorcycle", "motorcycles"],
+  "মোটরসাইকেল": ["motorcycle", "bike", "bikes"],
+  "স্কুটার": ["scooter", "scooters"],
+  "মোবাইল": ["mobile", "mobiles", "phone", "smartphone"],
+  "ফোন": ["phone", "mobile"],
+  "স্মার্টফোন": ["smartphone", "phone"],
+  "প্রপার্টি": ["property", "properties"],
+  "ফ্ল্যাট": ["flat", "apartment"],
+  "অ্যাপার্টমেন্ট": ["apartment", "flat"],
+  "বাড়ি": ["house", "apartment"],
+  "বাসা": ["house", "apartment"],
+  "জমি": ["land", "plot"],
+  "প্লট": ["plot", "land"],
+  "ইলেকট্রনিক্স": ["electronics"],
+  "টিভি": ["tv", "television"],
+  "টেলিভিশন": ["television", "tv"],
+  "ল্যাপটপ": ["laptop", "computer"],
+  "কম্পিউটার": ["computer", "pc", "desktop"],
+  "ফ্রিজ": ["fridge", "refrigerator"],
+  "টয়োটা": ["toyota"],
+  "টয়োটা": ["toyota"],
+  "ইয়ামাহা": ["yamaha"],
+  "ইয়ামাহা": ["yamaha"],
+  "হোন্ডা": ["honda"],
+  "সুজুকি": ["suzuki"],
+  "হুন্দাই": ["hyundai"],
+  "আইফোন": ["iphone", "apple"],
+  "স্যামসাং": ["samsung"],
+  "অ্যাপল": ["apple", "iphone"],
+  "শাওমি": ["xiaomi", "redmi"],
+  "রিয়েলমি": ["realme"],
+  "ম্যাকবুক": ["macbook", "apple"],
+  "ঢাকা": ["dhaka"],
+  "চট্টগ্রাম": ["chattogram", "chittagong"],
+  "সিলেট": ["sylhet"],
+  "রাজশাহী": ["rajshahi"],
+  "খুলনা": ["khulna"],
+  "বরিশাল": ["barishal"],
+  "রংপুর": ["rangpur"],
+  "ময়মনসিংহ": ["mymensingh"],
+};
+
+/**
+ * @desc    Search approved advertisements (Full text search with bilingual translation support)
+ * @route   GET /api/advertisements/search
+ * @access  Public
+ */
 export const searchAdvertisements = async (req, res) => {
   try {
     const { q, city, category, page = 1, limit = 16 } = req.query;
@@ -330,12 +381,31 @@ export const searchAdvertisements = async (req, res) => {
       const tokenRegex = new RegExp(tokenRegexStr, "i");
       const directRegex = new RegExp(escapedQ, "i");
 
+      // Check for Bangla -> English term translation
+      const translatedTerms = [];
+      for (const [banglaKey, englishSynonyms] of Object.entries(BANGLA_SEARCH_SYNONYMS)) {
+        if (trimmedQ.includes(banglaKey)) {
+          translatedTerms.push(...englishSynonyms);
+        }
+      }
+
       baseFilter.$or = [
         { title: { $regex: tokenRegex } },
         { description: { $regex: tokenRegex } },
         { category: { $regex: directRegex } },
         { subCategory: { $regex: directRegex } },
       ];
+
+      // Add translated search terms so searching in Bangla also matches English ads
+      if (translatedTerms.length > 0) {
+        const transRegex = new RegExp(translatedTerms.join("|"), "i");
+        baseFilter.$or.push(
+          { title: { $regex: transRegex } },
+          { description: { $regex: transRegex } },
+          { category: { $regex: transRegex } },
+          { subCategory: { $regex: transRegex } },
+        );
+      }
     }
 
     const filter = { ...baseFilter };
