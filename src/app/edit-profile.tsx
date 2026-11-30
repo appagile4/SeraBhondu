@@ -31,15 +31,21 @@ export default function EditProfileScreen() {
   const { t, isBn } = useLanguage();
   const user = useAppSelector((state) => state.auth.user);
 
+  // Helper to extract clean phone without emails
+  const extractCleanPhone = (val?: string) => {
+    if (!val || typeof val !== "string" || val.includes("@") || !/\d/.test(val)) return "";
+    return val.replace(/[^\d\s-]/g, "").trim();
+  };
+
   const [name, setName] = useState(user?.name || "");
-  const [phone, setPhone] = useState(user?.phone || "");
+  const [phone, setPhone] = useState(extractCleanPhone(user?.phone));
   const [city, setCity] = useState(user?.city || "Dhaka");
   const [about, setAbout] = useState(user?.about || "");
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
 
-  // Password Management States
+  // Password Management States (Strictly empty by default)
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -51,7 +57,8 @@ export default function EditProfileScreen() {
   useEffect(() => {
     if (user) {
       if (user.name) setName(user.name);
-      if (user.phone) setPhone(user.phone);
+      const cleanPhone = extractCleanPhone(user.phone);
+      setPhone(cleanPhone);
       if (user.city) setCity(user.city);
       if (user.about) setAbout(user.about);
     }
@@ -116,12 +123,31 @@ export default function EditProfileScreen() {
       return;
     }
 
+    const trimmedPhone = phone.trim();
+    const cleanDigits = trimmedPhone.replace(/\D/g, "");
+    if (trimmedPhone) {
+      if (trimmedPhone.includes("@") || /[a-zA-Z]/.test(trimmedPhone)) {
+        Alert.alert(
+          t("failedTitle"),
+          isBn ? "সঠিক মোবাইল নম্বর লিখুন (শুধুমাত্র সংখ্যা)।" : "Please enter a valid phone number (digits only)."
+        );
+        return;
+      }
+      if (cleanDigits.length < 8 || cleanDigits.length > 15) {
+        Alert.alert(
+          t("failedTitle"),
+          isBn ? "মোবাইল নম্বরটি ৮ থেকে ১৫ সংখ্যার মধ্যে হতে হবে।" : "Phone number must be between 8 and 15 digits."
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       await dispatch(
         updateUserProfile({
           name: name.trim(),
-          phone: phone.trim() || undefined,
+          phone: cleanDigits ? cleanDigits : undefined,
           city,
           about: about.trim() || undefined,
         })
@@ -146,6 +172,11 @@ export default function EditProfileScreen() {
 
     if (!newPassword || newPassword.trim().length < 6) {
       Alert.alert(t("failedTitle"), t("authErrorPasswordLength"));
+      return;
+    }
+
+    if (!confirmPassword.trim()) {
+      Alert.alert(t("failedTitle"), isBn ? "পাসওয়ার্ড নিশ্চিত করুন।" : "Please confirm your password.");
       return;
     }
 
@@ -245,8 +276,9 @@ export default function EditProfileScreen() {
           <TextInput
             style={styles.input}
             value={phone}
-            onChangeText={setPhone}
+            onChangeText={(val) => setPhone(val.replace(/[^\d\s-]/g, ""))}
             keyboardType="phone-pad"
+            autoComplete="off"
             placeholder={t("phonePlaceholder")}
             placeholderTextColor={THEME.colors.textMuted}
           />
@@ -322,6 +354,8 @@ export default function EditProfileScreen() {
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
                   secureTextEntry={!showCurrentPassword}
+                  autoComplete="off"
+                  textContentType="none"
                   placeholder={t("currentPasswordPlaceholder")}
                   placeholderTextColor={THEME.colors.textMuted}
                 />
@@ -349,6 +383,8 @@ export default function EditProfileScreen() {
                 value={newPassword}
                 onChangeText={setNewPassword}
                 secureTextEntry={!showNewPassword}
+                autoComplete="off"
+                textContentType="none"
                 placeholder={t("newPasswordPlaceholder")}
                 placeholderTextColor={THEME.colors.textMuted}
               />
@@ -373,6 +409,8 @@ export default function EditProfileScreen() {
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry={!showConfirmPassword}
+                autoComplete="off"
+                textContentType="none"
                 placeholder={t("confirmPasswordPlaceholder")}
                 placeholderTextColor={THEME.colors.textMuted}
               />
