@@ -524,6 +524,62 @@ export const TRANSLATIONS = {
     bn: "পাসওয়ার্ড দুটি মেলেনি।",
     en: "Passwords do not match.",
   },
+  setPasswordTitle: {
+    bn: "পাসওয়ার্ড সেট করুন",
+    en: "Set Account Password",
+  },
+  setPasswordDesc: {
+    bn: "আপনার অ্যাকাউন্টে পাসওয়ার্ড সেট করুন যাতে ইমেইল ও পাসওয়ার্ড দিয়ে সরাসরি লগইন করতে পারেন।",
+    en: "Set a password so you can log in directly using your email and password.",
+  },
+  changePasswordTitle: {
+    bn: "পাসওয়ার্ড পরিবর্তন করুন",
+    en: "Update Password",
+  },
+  changePasswordDesc: {
+    bn: "আপনার অ্যাকাউন্টের নিরাপত্তা নিশ্চিত করতে নিয়মিত পাসওয়ার্ড পরিবর্তন করুন।",
+    en: "Update your password periodically to keep your account secure.",
+  },
+  currentPasswordLabel: {
+    bn: "বর্তমান পাসওয়ার্ড",
+    en: "Current Password",
+  },
+  currentPasswordPlaceholder: {
+    bn: "আপনার বর্তমান পাসওয়ার্ড দিন",
+    en: "Enter your current password",
+  },
+  newPasswordLabel: {
+    bn: "নতুন পাসওয়ার্ড",
+    en: "New Password",
+  },
+  newPasswordPlaceholder: {
+    bn: "কমপক্ষে ৬ অক্ষর",
+    en: "At least 6 characters",
+  },
+  confirmPasswordLabel: {
+    bn: "পাসওয়ার্ড নিশ্চিত করুন",
+    en: "Confirm Password",
+  },
+  confirmPasswordPlaceholder: {
+    bn: "পাসওয়ার্ড পুনরায় লিখুন",
+    en: "Re-enter new password",
+  },
+  setPasswordBtn: {
+    bn: "পাসওয়ার্ড সেট করুন",
+    en: "Set Password",
+  },
+  updatePasswordBtn: {
+    bn: "পাসওয়ার্ড পরিবর্তন করুন",
+    en: "Update Password",
+  },
+  passwordUpdatedSuccess: {
+    bn: "পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে!",
+    en: "Password updated successfully!",
+  },
+  passwordSetSuccess: {
+    bn: "পাসওয়ার্ড সফলভাবে সেট করা হয়েছে!",
+    en: "Password set successfully!",
+  },
   authErrorGoogleConfig: {
     bn: "এই ডিভাইসে গুগল সাইন-ইন কনফিগার করা নেই। অনুগ্রহ করে ফোন বা ইমেইল দিয়ে প্রবেশ করুন।",
     en: "Google sign-in is not configured on this device. Please continue with Phone or Email.",

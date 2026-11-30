@@ -12,6 +12,7 @@ export interface UserProfile {
   city?: string;
   isVerified?: boolean;
   role?: "user" | "superadmin" | string;
+  hasPassword?: boolean;
   authProvider?: string;
   createdAt?: string;
 }
@@ -218,7 +219,14 @@ export const verifyPhoneOtpThunk = createAsyncThunk(
 export const updateUserProfile = createAsyncThunk(
   "auth/updateProfile",
   async (
-    data: { name?: string; phone?: string; about?: string; city?: string },
+    data: {
+      name?: string;
+      phone?: string;
+      about?: string;
+      city?: string;
+      currentPassword?: string;
+      newPassword?: string;
+    },
     { getState, rejectWithValue }
   ) => {
     try {
@@ -232,6 +240,28 @@ export const updateUserProfile = createAsyncThunk(
       return rejectWithValue("Failed to update profile");
     } catch (err: any) {
       return rejectWithValue(err.response?.data?.message || "Update profile failed");
+    }
+  }
+);
+
+// Update or Set Account Password
+export const updateUserPassword = createAsyncThunk(
+  "auth/updatePassword",
+  async (
+    payload: { currentPassword?: string; newPassword: string },
+    { getState, rejectWithValue }
+  ) => {
+    try {
+      const res = await authApi.updatePassword(payload);
+      if (res.data?.success) {
+        const state: any = getState();
+        const updatedUser = { ...state.auth?.user, ...(res.data?.user || {}), hasPassword: true };
+        await storage.setItem("serabondhu_user", JSON.stringify(updatedUser));
+        return updatedUser;
+      }
+      return rejectWithValue(res.data?.message || "Failed to update password");
+    } catch (err: any) {
+      return rejectWithValue(err.response?.data?.message || err.message || "Failed to update password");
     }
   }
 );
@@ -407,6 +437,11 @@ const authSlice = createSlice({
 
     // Update Profile
     builder.addCase(updateUserProfile.fulfilled, (state, action) => {
+      state.user = action.payload;
+    });
+
+    // Update Password
+    builder.addCase(updateUserPassword.fulfilled, (state, action) => {
       state.user = action.payload;
     });
 

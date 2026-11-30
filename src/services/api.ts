@@ -101,7 +101,13 @@ export const authApi = {
     phone?: string;
     about?: string;
     city?: string;
+    newPassword?: string;
+    currentPassword?: string;
   }) => apiClient.put("/auth/profile", data),
+  updatePassword: (data: {
+    currentPassword?: string;
+    newPassword: string;
+  }) => apiClient.put("/auth/password", data),
   uploadAvatar: (formData: FormData) =>
     apiClient.post("/auth/avatar", formData, {
       headers: { "Content-Type": "multipart/form-data" },
