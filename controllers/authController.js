@@ -32,6 +32,9 @@ const sendTokenResponse = (user, statusCode, res, message = "Success") => {
   };
 
   const userObj = user.toObject ? user.toObject() : { ...user };
+  if (userObj.phone && (userObj.phone.includes("@") || !/\d/.test(userObj.phone))) {
+    userObj.phone = "";
+  }
   const hasPassword = Boolean(user.password && user.password.length > 0);
   delete userObj.password;
   userObj.hasPassword = hasPassword;
@@ -1020,6 +1023,9 @@ export const getMe = async (req, res) => {
     }
     const hasPassword = Boolean(user.password && user.password.length > 0);
     const userObj = user.toObject ? user.toObject() : { ...user };
+    if (userObj.phone && (userObj.phone.includes("@") || !/\d/.test(userObj.phone))) {
+      userObj.phone = "";
+    }
     delete userObj.password;
     userObj.hasPassword = hasPassword;
 
@@ -1062,7 +1068,11 @@ export const updateProfile = async (req, res) => {
     if (about !== undefined) user.about = about.trim();
     if (phone !== undefined) {
       const cleanPhone = phone.trim();
-      user.phone = cleanPhone.length > 0 ? cleanPhone : undefined;
+      if (cleanPhone.length > 0 && !cleanPhone.includes("@") && /\d/.test(cleanPhone)) {
+        user.phone = cleanPhone;
+      } else {
+        user.phone = undefined;
+      }
     }
     if (city !== undefined && city.trim()) user.city = city.trim();
     if (avatar) user.avatar = avatar;
@@ -1109,7 +1119,7 @@ export const updateProfile = async (req, res) => {
         _id: user._id,
         name: user.name,
         email: user.email,
-        phone: user.phone,
+        phone: user.phone && !user.phone.includes("@") && /\d/.test(user.phone) ? user.phone : "",
         avatar: user.avatar,
         city: user.city,
         about: user.about,
@@ -1187,7 +1197,7 @@ export const updatePassword = async (req, res) => {
         _id: user._id,
         name: user.name,
         email: user.email,
-        phone: user.phone,
+        phone: user.phone && !user.phone.includes("@") && /\d/.test(user.phone) ? user.phone : "",
         avatar: user.avatar,
         city: user.city,
         about: user.about,
@@ -1243,7 +1253,7 @@ export const uploadAvatar = async (req, res) => {
         _id: user._id,
         name: user.name,
         email: user.email,
-        phone: user.phone,
+        phone: user.phone && !user.phone.includes("@") && /\d/.test(user.phone) ? user.phone : "",
         avatar: user.avatar,
         city: user.city,
         about: user.about,
