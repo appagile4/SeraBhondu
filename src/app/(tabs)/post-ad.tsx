@@ -1,29 +1,36 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  Platform,
-  Image,
-  KeyboardAvoidingView,
-} from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { CATEGORIES } from "../../constants/categories";
+import {
+  BANGLADESH_DIVISIONS,
+  BANGLADESH_DIVISIONS_BN,
+  POPULAR_CITIES,
+} from "../../constants/locations";
+import { THEME } from "../../constants/theme";
+import { useLanguage } from "../../hooks/useLanguage";
+import { listingsApi, uploadApi } from "../../services/api";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { setAuthModalVisible } from "../../store/slices/authSlice";
 import { fetchMyAds } from "../../store/slices/myAdsSlice";
-import { listingsApi, uploadApi } from "../../services/api";
-import { CATEGORIES } from "../../constants/categories";
-import { BANGLADESH_DIVISIONS, BANGLADESH_DIVISIONS_BN, POPULAR_CITIES } from "../../constants/locations";
-import { THEME } from "../../constants/theme";
-import { useLanguage } from "../../hooks/useLanguage";
 
 export default function PostAdScreen() {
   const router = useRouter();
@@ -53,13 +60,14 @@ export default function PostAdScreen() {
   // Pick photos
   const handlePickImages = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         Alert.alert(
           isEn ? "Permission Required" : "অনুমতি প্রয়োজন",
           isEn
             ? "Please grant photo library permission to upload ad pictures."
-            : "বিজ্ঞাপনের ছবি যুক্ত করতে ফটো লাইব্রেরির অনুমতি দিন।"
+            : "বিজ্ঞাপনের ছবি যুক্ত করতে ফটো লাইব্রেরির অনুমতি দিন।",
         );
         return;
       }
@@ -93,7 +101,9 @@ export default function PostAdScreen() {
     if (!selectedCategory) {
       Alert.alert(
         isEn ? "Select Category" : "ক্যাটাগরি নির্বাচন করুন",
-        isEn ? "Please select a category to post your ad." : "বিজ্ঞাপন পোস্ট করতে একটি ক্যাটাগরি বেছে নিন।"
+        isEn
+          ? "Please select a category to post your ad."
+          : "বিজ্ঞাপন পোস্ট করতে একটি ক্যাটাগরি বেছে নিন।",
       );
       return;
     }
@@ -101,7 +111,9 @@ export default function PostAdScreen() {
     if (!title.trim() || title.trim().length < 8) {
       Alert.alert(
         isEn ? "Ad Title" : "বিজ্ঞাপনের শিরোনাম",
-        isEn ? "Title must be at least 8 characters long." : "শিরোনাম কমপক্ষে ৮ অক্ষরের হতে হবে।"
+        isEn
+          ? "Title must be at least 8 characters long."
+          : "শিরোনাম কমপক্ষে ৮ অক্ষরের হতে হবে।",
       );
       return;
     }
@@ -109,7 +121,9 @@ export default function PostAdScreen() {
     if (!description.trim() || description.trim().length < 15) {
       Alert.alert(
         isEn ? "Detailed Description" : "বিস্তারিত বিবরণ",
-        isEn ? "Description must be at least 15 characters long." : "বিবরণ কমপক্ষে ১৫ অক্ষরের হতে হবে।"
+        isEn
+          ? "Description must be at least 15 characters long."
+          : "বিবরণ কমপক্ষে ১৫ অক্ষরের হতে হবে।",
       );
       return;
     }
@@ -120,7 +134,7 @@ export default function PostAdScreen() {
         isEn ? "Valid Price" : "সঠিক মূল্য",
         isEn
           ? `Please enter a valid price (${currencySymbol || "৳"}).`
-          : `অনুগ্রহ করে বিজ্ঞাপনের সঠিক মূল্য (${currencySymbol || "৳"}) দিন।`
+          : `অনুগ্রহ করে বিজ্ঞাপনের সঠিক মূল্য (${currencySymbol || "৳"}) দিন।`,
       );
       return;
     }
@@ -128,7 +142,9 @@ export default function PostAdScreen() {
     if (!city) {
       Alert.alert(
         isEn ? "City / District" : "শহর / জেলা",
-        isEn ? "Please select your city or district." : "অনুগ্রহ করে আপনার শহর বা জেলা নির্বাচন করুন।"
+        isEn
+          ? "Please select your city or district."
+          : "অনুগ্রহ করে আপনার শহর বা জেলা নির্বাচন করুন।",
       );
       return;
     }
@@ -138,7 +154,8 @@ export default function PostAdScreen() {
 
     try {
       // 1. Upload photos if any
-      const uploadedImageObjects: Array<{ url: string; publicId?: string }> = [];
+      const uploadedImageObjects: Array<{ url: string; publicId?: string }> =
+        [];
 
       if (selectedPhotos.length > 0) {
         const formData = new FormData();
@@ -159,7 +176,10 @@ export default function PostAdScreen() {
             uploadedImageObjects.push(...uploadRes.data.images);
           }
         } catch (uploadErr) {
-          console.warn("Upload failed, submitting with placeholder:", uploadErr);
+          console.warn(
+            "Upload failed, submitting with placeholder:",
+            uploadErr,
+          );
           // Fallback to placeholder if upload service is unreachable
           uploadedImageObjects.push({
             url: "https://images.unsplash.com/photo-1581291518655-9523c932edcf?auto=format&fit=crop&w=600&q=80",
@@ -211,7 +231,7 @@ export default function PostAdScreen() {
               text: isEn ? "OK" : "ঠিক আছে",
               onPress: () => router.push("/(tabs)" as any),
             },
-          ]
+          ],
         );
       } else {
         throw new Error(res.data?.message || "Failed to create listing");
@@ -221,7 +241,9 @@ export default function PostAdScreen() {
         isEn ? "Post Failed" : "পোস্ট ব্যর্থ হয়েছে",
         err.response?.data?.message ||
           err.message ||
-          (isEn ? "Could not post advertisement." : "বিজ্ঞাপন পোস্ট করা যায়নি।")
+          (isEn
+            ? "Could not post advertisement."
+            : "বিজ্ঞাপন পোস্ট করা যায়নি।"),
       );
     } finally {
       setSubmitting(false);
@@ -259,7 +281,9 @@ export default function PostAdScreen() {
     );
   }
 
-  const currentCategoryObj = CATEGORIES.find((c) => c.slug === selectedCategory);
+  const currentCategoryObj = CATEGORIES.find(
+    (c) => c.slug === selectedCategory,
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -284,7 +308,7 @@ export default function PostAdScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={[
               styles.formContent,
-              { paddingBottom: Math.max(insets.bottom, 20) + 40 },
+              { paddingBottom: Math.max(insets.bottom, 20) + 80 },
             ]}
             keyboardShouldPersistTaps="handled"
           >
@@ -299,7 +323,7 @@ export default function PostAdScreen() {
             >
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat.slug;
-                const displayName = isEn ? cat.name : (cat.nameBn || cat.name);
+                const displayName = isEn ? cat.name : cat.nameBn || cat.name;
                 return (
                   <TouchableOpacity
                     key={cat.id}
@@ -309,8 +333,17 @@ export default function PostAdScreen() {
                       setSelectedSubCategory("");
                     }}
                   >
-                    <Image source={cat.image} style={styles.catChipImg} resizeMode="contain" />
-                    <Text style={[styles.catChipText, isSelected && styles.catChipTextActive]}>
+                    <Image
+                      source={cat.image}
+                      style={styles.catChipImg}
+                      resizeMode="contain"
+                    />
+                    <Text
+                      style={[
+                        styles.catChipText,
+                        isSelected && styles.catChipTextActive,
+                      ]}
+                    >
                       {displayName}
                     </Text>
                   </TouchableOpacity>
@@ -319,33 +352,48 @@ export default function PostAdScreen() {
             </ScrollView>
 
             {/* Step 2: Subcategory Picker */}
-            {currentCategoryObj && currentCategoryObj.subCategories.length > 0 && (
-              <View style={{ marginTop: 12 }}>
-                <Text style={styles.label}>
-                  {isEn ? "Sub-category" : "সাব-ক্যাটাগরি"}
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subCatScroll}>
-                  {currentCategoryObj.subCategories.map((sub) => {
-                    const isSelected = selectedSubCategory === sub.name;
-                    return (
-                      <TouchableOpacity
-                        key={sub.id}
-                        style={[styles.subCatChip, isSelected && styles.subCatChipActive]}
-                        onPress={() => setSelectedSubCategory(sub.name)}
-                      >
-                        <Text style={[styles.subCatText, isSelected && styles.subCatTextActive]}>
-                          {sub.name}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            )}
+            {currentCategoryObj &&
+              currentCategoryObj.subCategories.length > 0 && (
+                <View style={{ marginTop: 12 }}>
+                  <Text style={styles.label}>
+                    {isEn ? "Sub-category" : "সাব-ক্যাটাগরি"}
+                  </Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.subCatScroll}
+                  >
+                    {currentCategoryObj.subCategories.map((sub) => {
+                      const isSelected = selectedSubCategory === sub.name;
+                      return (
+                        <TouchableOpacity
+                          key={sub.id}
+                          style={[
+                            styles.subCatChip,
+                            isSelected && styles.subCatChipActive,
+                          ]}
+                          onPress={() => setSelectedSubCategory(sub.name)}
+                        >
+                          <Text
+                            style={[
+                              styles.subCatText,
+                              isSelected && styles.subCatTextActive,
+                            ]}
+                          >
+                            {sub.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              )}
 
             {/* Step 3: Photos Picker */}
             <Text style={[styles.label, { marginTop: 16 }]}>
-              {isEn ? "2. Add Photos (Max 8)" : "২. ছবি যোগ করুন (সর্বোচ্চ ৮টি)"}
+              {isEn
+                ? "2. Add Photos (Max 8)"
+                : "২. ছবি যোগ করুন (সর্বোচ্চ ৮টি)"}
             </Text>
             <View style={styles.photosGrid}>
               {selectedPhotos.map((uri, idx) => (
@@ -361,8 +409,15 @@ export default function PostAdScreen() {
               ))}
 
               {selectedPhotos.length < 8 && (
-                <TouchableOpacity style={styles.addPhotoBtn} onPress={handlePickImages}>
-                  <Ionicons name="camera-outline" size={26} color={THEME.colors.primary} />
+                <TouchableOpacity
+                  style={styles.addPhotoBtn}
+                  onPress={handlePickImages}
+                >
+                  <Ionicons
+                    name="camera-outline"
+                    size={26}
+                    color={THEME.colors.primary}
+                  />
                   <Text style={styles.addPhotoText}>
                     {isEn ? "Add Photo" : "ছবি যোগ করুন"}
                   </Text>
@@ -408,10 +463,14 @@ export default function PostAdScreen() {
             <View style={styles.twoColRow}>
               <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={styles.label}>
-                  {isEn ? `5. Price (${currencySymbol || "৳"}) *` : `৫. মূল্য (${currencySymbol || "৳"}) *`}
+                  {isEn
+                    ? `5. Price (${currencySymbol || "৳"}) *`
+                    : `৫. মূল্য (${currencySymbol || "৳"}) *`}
                 </Text>
                 <View style={styles.priceInputWrap}>
-                  <Text style={styles.currencySymbol}>{currencySymbol || "৳"}</Text>
+                  <Text style={styles.currencySymbol}>
+                    {currencySymbol || "৳"}
+                  </Text>
                   <TextInput
                     style={styles.priceInput}
                     placeholder={isEn ? "e.g. 25000" : "যেমন: 25000"}
@@ -473,19 +532,32 @@ export default function PostAdScreen() {
               <Text style={styles.subLabel}>
                 {isEn ? "Division" : "বিভাগ (Division)"}
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.locationScroll}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.locationScroll}
+              >
                 {BANGLADESH_DIVISIONS.map((div) => {
                   const isSelected = state === div;
                   const displayDiv = isEn
                     ? div.replace(" Division", "")
-                    : (BANGLADESH_DIVISIONS_BN[div]?.replace(" বিভাগ", "") || div.replace(" Division", ""));
+                    : BANGLADESH_DIVISIONS_BN[div]?.replace(" বিভাগ", "") ||
+                      div.replace(" Division", "");
                   return (
                     <TouchableOpacity
                       key={div}
-                      style={[styles.locChip, isSelected && styles.locChipActive]}
+                      style={[
+                        styles.locChip,
+                        isSelected && styles.locChipActive,
+                      ]}
                       onPress={() => setState(div)}
                     >
-                      <Text style={[styles.locChipText, isSelected && styles.locChipTextActive]}>
+                      <Text
+                        style={[
+                          styles.locChipText,
+                          isSelected && styles.locChipTextActive,
+                        ]}
+                      >
                         {displayDiv}
                       </Text>
                     </TouchableOpacity>
@@ -497,22 +569,40 @@ export default function PostAdScreen() {
               <Text style={[styles.subLabel, { marginTop: 10 }]}>
                 {isEn ? "City / District" : "শহর / জেলা (City)"}
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.locationScroll}>
-                {POPULAR_CITIES.filter((c) => c.id !== "all-bangladesh").map((c) => {
-                  const isSelected = city === c.name;
-                  const displayCity = isEn ? c.name : (c.nameBn ? `${c.nameBn} (${c.name})` : c.name);
-                  return (
-                    <TouchableOpacity
-                      key={c.id}
-                      style={[styles.locChip, isSelected && styles.locChipActive]}
-                      onPress={() => setCity(c.name)}
-                    >
-                      <Text style={[styles.locChipText, isSelected && styles.locChipTextActive]}>
-                        {displayCity}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.locationScroll}
+              >
+                {POPULAR_CITIES.filter((c) => c.id !== "all-bangladesh").map(
+                  (c) => {
+                    const isSelected = city === c.name;
+                    const displayCity = isEn
+                      ? c.name
+                      : c.nameBn
+                        ? `${c.nameBn} (${c.name})`
+                        : c.name;
+                    return (
+                      <TouchableOpacity
+                        key={c.id}
+                        style={[
+                          styles.locChip,
+                          isSelected && styles.locChipActive,
+                        ]}
+                        onPress={() => setCity(c.name)}
+                      >
+                        <Text
+                          style={[
+                            styles.locChipText,
+                            isSelected && styles.locChipTextActive,
+                          ]}
+                        >
+                          {displayCity}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  },
+                )}
               </ScrollView>
 
               <Text style={[styles.subLabel, { marginTop: 10 }]}>
@@ -544,7 +634,11 @@ export default function PostAdScreen() {
             />
             <TextInput
               style={[styles.input, { marginTop: 8 }]}
-              placeholder={isEn ? "Phone number (e.g. 017XXXXXXXX)" : "মোবাইল নম্বর (যেমন: 017XXXXXXXX)"}
+              placeholder={
+                isEn
+                  ? "Phone number (e.g. 017XXXXXXXX)"
+                  : "মোবাইল নম্বর (যেমন: 017XXXXXXXX)"
+              }
               placeholderTextColor={THEME.colors.textMuted}
               keyboardType="phone-pad"
               value={contactPhone}
@@ -553,23 +647,38 @@ export default function PostAdScreen() {
 
             {/* Submit Button */}
             <TouchableOpacity
-              style={[styles.submitButton, (submitting || uploading) && styles.btnDisabled]}
+              style={[
+                styles.submitButton,
+                (submitting || uploading) && styles.btnDisabled,
+              ]}
               onPress={handleSubmit}
               disabled={submitting || uploading}
               activeOpacity={0.85}
             >
               {submitting || uploading ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+                >
                   <ActivityIndicator color="#FFFFFF" size="small" />
                   <Text style={styles.submitButtonText}>
                     {uploading
-                      ? (isEn ? "Uploading photos..." : "ছবি আপলোড হচ্ছে...")
-                      : (isEn ? "Creating advertisement..." : "বিজ্ঞাপন তৈরি হচ্ছে...")}
+                      ? isEn
+                        ? "Uploading photos..."
+                        : "ছবি আপলোড হচ্ছে..."
+                      : isEn
+                        ? "Creating advertisement..."
+                        : "বিজ্ঞাপন তৈরি হচ্ছে..."}
                   </Text>
                 </View>
               ) : (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+                >
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={20}
+                    color="#FFFFFF"
+                  />
                   <Text style={styles.submitButtonText}>
                     {isEn ? "Submit Ad" : "বিজ্ঞাপন প্রকাশ করুন"}
                   </Text>

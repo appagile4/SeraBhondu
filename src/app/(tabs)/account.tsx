@@ -227,7 +227,7 @@ export default function AccountScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom, 20) + 40 },
+            { paddingBottom: Math.max(insets.bottom, 20) + 80 },
           ]}
         >
         {/* User Card */}
